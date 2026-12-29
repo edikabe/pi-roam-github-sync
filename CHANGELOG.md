@@ -1,0 +1,21 @@
+# Changelog / Historique
+
+## [0.1.0] - 2026-12-29
+
+- **EN:** Read-only personal dashboard: clone matching, active branch and main/master comparison, local changes, filters and manual refresh.
+- **FR :** Tableau de bord personnel en lecture seule : rapprochement des clones, comparaison de la branche active et de main/master, modifications locales, filtres et actualisation manuelle.
+
+- **EN:** Filter the dashboard and counters to repositories found in scanned folders without a new scan.
+- **FR :** Une case limite la liste et les compteurs aux dépôts trouvés dans les dossiers analysés, sans relancer l’analyse.
+
+- **EN:** Select multiple scan folders per panel. Include top-level dotfiles repositories by default, avoid duplicate clones, filter by folder and distinguish missing local matches from remotes absent on GitHub.
+- **FR :** Plusieurs dossiers par panneau avec détection des dépôts de dotfiles par défaut, dédoublonnage, filtre par dossier et distinction entre clone non détecté et dépôt absent de la liste GitHub.
+
+- **EN:** Status badges, priority sorting and expandable branch details. Local changes remain visible independently of commit status.
+- **FR :** Badges d’état, tri par priorité et détail des branches dépliable. Les changements locaux restent visibles indépendamment de la synchronisation des commits.
+
+- **EN:** Switching panes keeps the search and filters. A two-minute in-memory cache avoids repeated Git and GitHub scans. Refresh bypasses it.
+- **FR :** Les changements d’onglet conservent la recherche et les filtres. Un cache de deux minutes en mémoire évite les relevés Git et GitHub répétés. Actualiser ignore ce cache.
+
+- **EN:** The dashboard now follows Pi Roam’s language in English and French, including status labels, filters, accessibility labels, counts, dates and errors. Switching languages keeps filters and the current inventory. Documentation is available in both languages.
+- **FR :** Le tableau de bord suit désormais la langue de Pi Roam en anglais et en français : états, filtres, libellés d’accessibilité, compteurs, dates et erreurs. Le changement de langue conserve les filtres et l’inventaire en cours. La documentation est disponible dans les deux langues.

@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { it } from "node:test";
+import { createLanguage } from "@earendil-works/pi-roam/v1";
+import { messages } from "../src/messages.ts";
+
+it("renders the same server messages for English and French readers without fallback", () => {
+	const translate = (locale: string) =>
+		messages.in(
+			createLanguage(locale, { catalogs: new Map(), own: new Map(), locales: ["en", "fr"] }, (report) =>
+				assert.fail(JSON.stringify(report)),
+			),
+		);
+	const en = translate("en");
+	const fr = translate("fr");
+	const denial = messages.message("ownerOnly");
+	const failure = messages.message("unavailable");
+	assert.equal(messages.in(undefined).render(denial), en.render(denial));
+	assert.match(en.render(denial), /Only the Pi owner/);
+	assert.match(fr.render(denial), /propriétaire de Pi/);
+	assert.match(en.render(failure), /Inventory unavailable/);
+	assert.match(fr.render(failure), /Inventaire indisponible/);
+	assert.equal(en("repositories", 1), "1 GitHub repository");
+	assert.equal(fr("repositories", 1), "1 dépôt GitHub");
+	assert.equal(en("results", 0), "0 results");
+	assert.equal(fr("results", 0), "0 résultat");
+	assert.equal(en("untracked", 2), "2 untracked files");
+	assert.equal(fr("untracked", 2), "2 fichiers non suivis");
+});

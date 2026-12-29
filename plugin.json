@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "edikabe.github-sync",
+	"version": "0.1.0",
+	"title": "GitHub Sync",
+	"description": "Compare personal GitHub repositories with clones across multiple local folders, including dotfiles, in a read-only dashboard."
+}
