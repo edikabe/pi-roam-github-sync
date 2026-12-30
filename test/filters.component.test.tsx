@@ -85,11 +85,11 @@ async function selectView() {
 		await user.selectOptions(screen.getByRole("combobox", { name: "Scan folders" }), "/a");
 		await user.selectOptions(screen.getByRole("combobox", { name: "Visibility" }), "private");
 		await user.selectOptions(screen.getByRole("combobox", { name: "Sort order" }), "name");
-		for (const name of ["In scanned folders only", "Hide archived repositories", "Group by repository"]) {
+		for (const name of ["In scanned folders only", "Hide archived repositories"]) {
 			await user.click(screen.getByRole("checkbox", { name }));
 		}
 		await user.click(screen.getByRole("button", { name: "2 Modified" }));
-		screen.getByRole("button", { name: "Clones of project" });
+		screen.getByRole("button", { name: "Show branches · project" });
 		assert.equal(calls(), 1);
 		const stored = snapshot();
 		assert.ok(!JSON.stringify(stored).includes("unrelated"));
@@ -104,7 +104,7 @@ it("restores the full view on a fresh page in French and can clear it without sc
 	const { screen, user, close, calls } = await open(stored, { login: "Demo", language: "fr" });
 	let cleared: StorageSnapshot;
 	try {
-		await screen.findByRole("button", { name: "Clones de project" });
+		await screen.findByRole("button", { name: "Voir les branches · project" });
 		assert.equal(screen.getByRole("searchbox").value, "dev");
 		screen.getByRole("button", { name: "2 Modifiés", pressed: true });
 		assert.equal(screen.getByRole("combobox", { name: "Dossiers analysés" }).value, "/a");
@@ -125,9 +125,34 @@ it("restores the full view on a fresh page in French and can clear it without sc
 	try {
 		await next.screen.findByText("3 results");
 		assert.equal(next.screen.getByRole("searchbox").value, "");
-		next.screen.getByRole("checkbox", { name: "Group by repository", checked: false });
+		next.screen.getByRole("checkbox", { name: "Group by repository", checked: true });
 	} finally {
 		await next.close();
+	}
+});
+
+it("defaults to grouping, remembers an explicit flat view and resets to grouping", async () => {
+	const first = await open();
+	let stored: StorageSnapshot;
+	try {
+		const box = await first.screen.findByRole("checkbox", { name: "Group by repository", checked: true });
+		await first.user.click(box);
+		await first.user.type(first.screen.getByRole("searchbox"), "proj");
+		stored = snapshot();
+	} finally {
+		await first.close();
+	}
+	const second = await open(stored);
+	try {
+		await second.screen.findByRole("checkbox", { name: "Group by repository", checked: false });
+		assert.equal(second.screen.getAllByRole("link", { name: "project" }).length, 2);
+		assert.equal(second.screen.getByRole("searchbox").value, "proj");
+		await second.user.click(second.screen.getByRole("button", { name: "Reset view" }));
+		second.screen.getByRole("checkbox", { name: "Group by repository", checked: true });
+		second.screen.getByRole("button", { name: "Show branches · project" });
+		assert.equal(second.calls(), 1);
+	} finally {
+		await second.close();
 	}
 });
 

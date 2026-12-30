@@ -32,9 +32,11 @@ Coche **Dans les dossiers analysés uniquement** pour ne voir que les dépôts t
 
 ## Interpréter le relevé
 
-Le tri **À vérifier en premier** place les erreurs et les divergences en tête. **Nom A–Z** rétablit l’ordre alphabétique. Le badge résume l’écart prioritaire entre branches ou, si tu filtres sur un état précis, la branche qui correspond au filtre. Les changements de fichiers sont indiqués séparément. Déplie la ligne avec le chevron pour voir le chemin local, le détail par branche et les dates.
+Le tri **À vérifier en premier** place les erreurs et les divergences en tête. **Nom A–Z** rétablit l’ordre alphabétique. Le badge résume l’écart prioritaire entre branches ou, si tu filtres sur un état précis, la branche qui correspond au filtre. Les changements de fichiers sont indiqués séparément. Sur un résultat individuel, le chevron affiche le chemin local, le détail par branche et les dates.
 
-Coche **Grouper par dépôt** à côté du tri pour réunir sur une seule ligne les clones visibles d’un même dépôt GitHub. La ligne indique combien sont à vérifier et combien ont des modifications locales. Déplie-la pour comparer les chemins complets, les branches et les états. Les filtres s’appliquent avant le regroupement et les compteurs restent individuels. Les dossiers homonymes sans correspondance GitHub restent séparés.
+**Grouper par dépôt** est coché par défaut. Quand plusieurs clones d’un même dépôt GitHub sont visibles, une seule ligne indique combien sont à vérifier et combien ont des modifications locales. **Voir les branches** ouvre un panneau qui présente, pour chaque clone, le chemin, les fichiers modifiés et les branches analysées (branche active, `main` et `master` si présentes), avec leur état, les écarts de commits et les dates. **Masquer les branches** referme le panneau. Ces actions ne relancent pas l’analyse.
+
+Les filtres s’appliquent avant le regroupement et les compteurs restent individuels. Les dossiers homonymes sans correspondance GitHub restent séparés. Décoche la case pour retrouver la liste à plat. Ce choix est mémorisé ; **Réinitialiser la vue** réactive le regroupement.
 
 - L’en-tête compte les dépôts GitHub du compte personnel actif, y compris forks et archives accessibles à `gh`. Les cartes comptent les lignes : un même dépôt peut avoir plusieurs clones. Les cartes se recoupent : des fichiers en cours de modification ne changent pas la synchronisation des commits.
 - Rapprochement par URL de remote SSH ou HTTPS, pas par nom de dossier. Un clone par chemin et par dépôt personnel associé. Les autres propriétaires ne sont pas interrogés. **Hors compte** inclut les URL non reconnues.

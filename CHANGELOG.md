@@ -2,8 +2,8 @@
 
 ## Unreleased / À venir
 
-- **EN:** Optionally group filtered clones by GitHub repository. Expand a group to inspect each path and its branches.
-- **FR :** Regroupement facultatif des clones filtrés par dépôt GitHub. Déplie un groupe pour consulter chaque chemin et ses branches.
+- **EN:** Group filtered clones by GitHub repository by default. Show each clone’s inspected branches, commit differences, dates and local changes in a single expandable panel.
+- **FR :** Regroupement par dépôt GitHub activé par défaut. Un panneau dépliable affiche les branches analysées, les écarts de commits, les dates et les modifications locales de chaque clone.
 
 - **EN:** Restore filters, search text, sort order and grouping from browser storage for each person, panel and GitHub account. Reset the view without rescanning.
 - **FR :** Restauration des filtres, de la recherche, du tri et du regroupement depuis le navigateur, par personne, panneau et compte GitHub. Réinitialisation de la vue sans nouvelle analyse.

@@ -3,6 +3,11 @@ import { it } from "node:test";
 import { checkValue } from "@earendil-works/pi-roam/v1";
 import { applicable, cards, defaults, otherStates, ViewSchema } from "../src/filters.ts";
 
+it("groups by default without overwriting a saved flat view", () => {
+	assert.equal(defaults.grouped, true);
+	assert.equal(applicable({ ...defaults, grouped: false }, ["/a"]).grouped, false);
+});
+
 it("validates stored controls and rejects missing fields, wrong types and unexpected data", () => {
 	assert.equal(checkValue(ViewSchema, defaults), undefined);
 	for (const value of [null, {}, { ...defaults, grouped: "true" }, { ...defaults, rows: [] }]) {

@@ -16,9 +16,10 @@
 
 ## In progress — 0.2.0
 
-- [x] Group filtered results by GitHub repository on demand, keeping each clone’s path, status and branch details.
+- [x] Group filtered results by GitHub repository, keeping each clone’s path and status.
+- [x] Enable grouping by default, respect a saved flat view and reveal all visible clones’ inspected branches in one panel.
 - [x] [#7](https://github.com/edikabe/pi-roam-github-sync/issues/7) Remember filters, search, sort order and grouping locally per person, panel and GitHub account. Restore the view on startup.
-- [ ] Manual validation of grouped and flat views and filter restoration by Julien.
+- [ ] Manual validation by Julien: default grouping, branch panel and restoration of saved filters.
 
 ## Other candidates for 0.2.0 (suggestions)
 

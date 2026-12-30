@@ -5,7 +5,7 @@ import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { pageStandIns, standIn } from "@earendil-works/pi-roam/v1/testing/page";
 import { PageView, usePageView } from "@earendil-works/pi-roam/v1/web";
 import { PaneShown } from "@earendil-works/pi-roam/v1/web/layout";
-import { waitFor } from "@testing-library/dom";
+import { waitFor, within } from "@testing-library/dom";
 import { useState } from "react";
 import { Dashboard, Panel } from "../src/contract.ts";
 import { messages } from "../src/messages.ts";
@@ -208,7 +208,10 @@ it("groups only visible clones, preserves their details and counts, and switches
 									private: false,
 									path: "/home/project",
 									modified: 1,
-									branches: [{ name: "dev", active: true, state: "sync" }],
+									branches: [
+										{ name: "dev", active: true, state: "sync", date: "2026-02-01T10:00:00Z" },
+										{ name: "master", active: false, state: "sync" },
+									],
 								},
 								{
 									name: "alpha",
@@ -238,7 +241,8 @@ it("groups only visible clones, preserves their details and counts, and switches
 	try {
 		page.render(<Page />);
 		const { screen, user } = page;
-		const box = await screen.findByRole("checkbox", { name: "Group by repository", checked: false });
+		const box = await screen.findByRole("checkbox", { name: "Group by repository", checked: true });
+		await user.click(box);
 		assert.equal(screen.getAllByRole("link", { name: "project" }).length, 2);
 		await user.click(box);
 		screen.getByText("3 results");
@@ -250,18 +254,33 @@ it("groups only visible clones, preserves their details and counts, and switches
 		screen.getByText("2 clones");
 		screen.getByText("1 to review");
 		screen.getByText("1 modified clone");
-		await user.click(screen.getByRole("button", { name: "Clones of project", expanded: false }));
-		screen.getByText("/work/project");
-		screen.getByText("/home/project");
-		screen.getByText("Behind ↓2");
-		await user.click(screen.getByRole("button", { name: "Details for /home/project" }));
+		const show = screen.getByRole("button", { name: "Show branches · project", expanded: false });
+		assert.ok(!screen.queryByRole("region", { name: "Branches of project" }));
+		await user.click(show);
+		const details = screen.getByRole("region", { name: "Branches of project" });
+		assert.equal(show.getAttribute("aria-controls"), details.id);
+		const panel = within(details);
+		panel.getByText("/work/project");
+		panel.getByText("/home/project");
+		panel.getByText("● main");
+		panel.getByText("● dev");
+		panel.getByText("master");
+		panel.getByText("Behind ↓2");
+		panel.getByText("1 modified file");
+		panel.getByText("No changes");
+		assert.equal(panel.getAllByText("Last commit").length, 2);
+		assert.equal(details.querySelector("time")?.dateTime, "2026-02-01T10:00:00Z");
+		assert.ok(!panel.queryByText("/work/alpha"));
 		page.behavior.setLanguage("fr");
 		await screen.findByRole("checkbox", { name: "Grouper par dépôt", checked: true });
-		screen.getByRole("button", { name: "Détails de /home/project", expanded: true });
+		screen.getByRole("region", { name: "Branches de project" });
+		panel.getByText("En retard ↓2");
+		panel.getByText("1 fichier modifié");
 		screen.getByText("1 à vérifier");
 		screen.getByText("1 clone modifié");
-		await user.click(screen.getByRole("button", { name: "Clones de project", expanded: true }));
+		await user.click(screen.getByRole("button", { name: "Masquer les branches · project", expanded: true }));
 		assert.ok(!screen.queryByText("/home/project"));
+		screen.getByRole("button", { name: "Voir les branches · project", expanded: false });
 		await user.selectOptions(screen.getByRole("combobox", { name: "Ordre de tri" }), "name");
 		assert.equal(screen.getAllByRole("article")[0].getAttribute("aria-label"), "alpha");
 		await user.click(screen.getByRole("button", { name: "1 Modifiés" }));

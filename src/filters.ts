@@ -45,7 +45,7 @@ export const defaults: View = {
 	hideArchived: false,
 	scannedOnly: false,
 	order: "priority",
-	grouped: false,
+	grouped: true,
 };
 
 // Validate the current choices on both read and edit. A hidden folder selector must

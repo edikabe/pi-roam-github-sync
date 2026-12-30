@@ -32,9 +32,11 @@ Select **In scanned folders only** to show repositories found locally, including
 
 ## Reading the dashboard
 
-**Needs review first** puts errors and diverged branches at the top. **Name A–Z** restores alphabetical order. Each badge shows the highest-priority branch status or the matching branch when you filter by a specific status. Local file changes are shown separately. Expand a row with the chevron to see its local path, individual branches and commit dates.
+**Needs review first** puts errors and diverged branches at the top. **Name A–Z** restores alphabetical order. Each badge shows the highest-priority branch status or the matching branch when you filter by a specific status. Local file changes are shown separately. Use the chevron on an individual result to see its local path, branches and commit dates.
 
-Select **Group by repository** next to the sort order to collapse multiple visible clones of the same GitHub repository into one row. The row shows how many need review and how many have local changes. Expand it to compare full paths, branches and statuses. Filters apply first; counters still count individual results. Unmatched folders with the same name stay separate.
+**Group by repository** is on by default. Each GitHub repository with multiple visible clones has one row showing how many need review and how many have local changes. **Show branches** opens a single panel with each clone’s path, local file changes and inspected branches (active, `main` and `master` when present), including status, commit differences and dates. **Hide branches** closes it. Neither action runs a scan.
+
+Filters apply first; counters still count individual results. Unmatched folders with the same name stay separate. Turn grouping off for a flat list. This choice is remembered; **Reset view** turns grouping back on.
 
 - The header counts repositories owned by the active personal GitHub account, including forks and archived repositories visible to `gh`. Cards count rows: one repository can have several clones. Categories overlap because uncommitted changes do not affect commit synchronization.
 - The dashboard matches SSH or HTTPS remote URLs, not directory names. It shows one clone per path and matching personal repository. It does not query other owners. **Outside this account** includes unrecognized URLs.

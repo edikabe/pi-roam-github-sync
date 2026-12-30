@@ -28,7 +28,7 @@ export function RepositoryList({
 	return (
 		<>
 			{grouped && groups.length === shown.length && <p className={styles.sub}>{t("noCloneGroups")}</p>}
-			<div className={styles.list}>
+			<div className={styles.list} data-groups={groups.length < shown.length}>
 				<div className={styles.head}>
 					<span>{t("repo")}</span>
 					<span>{t("state")}</span>
@@ -36,8 +36,7 @@ export function RepositoryList({
 				</div>
 				{groups.map((rows) => {
 					const row = rows[0];
-					if (rows.length > 1)
-						return <CloneGroup key={row.name} rows={rows} login={report.login} filter={filter} />;
+					if (rows.length > 1) return <CloneGroup key={row.name} rows={rows} login={report.login} />;
 					const root = report.roots.find((dir) => inRoot(row.path, dir));
 					const path =
 						!grouped && root && row.path?.startsWith(`${root}/`) ? row.path.slice(root.length + 1) : row.path;
@@ -56,7 +55,7 @@ export function RepositoryList({
 	);
 }
 
-function CloneGroup({ rows, login, filter }: { rows: Repo[]; login: string; filter: string }) {
+function CloneGroup({ rows, login }: { rows: Repo[]; login: string }) {
 	const { t } = useMessages(messages);
 	const [expanded, toggle] = useState(false);
 	const id = useId();
@@ -76,35 +75,22 @@ function CloneGroup({ rows, login, filter }: { rows: Repo[]; login: string; filt
 				<div className={styles.files} data-dirty={changed > 0}>
 					{changed ? t("changedClones", changed) : t("clean")}
 				</div>
-				<Expand label={t("clonesOf", first.name)} expanded={expanded} id={id} onClick={() => toggle(!expanded)} />
+				<Expand expanded={expanded} id={id} onClick={() => toggle(!expanded)} label={first.name}>
+					{t(expanded ? "hideBranches" : "showBranches")}
+				</Expand>
 			</div>
-			<div className={styles.clones} id={id} hidden={!expanded}>
-				{expanded &&
-					rows.map((row) => <Repository key={row.path} row={row} login={login} filter={filter} nested />)}
-			</div>
+			<section className={styles.detail} aria-label={t("branchesOf", first.name)} id={id} hidden={!expanded}>
+				{expanded && <BranchDetails rows={rows} />}
+			</section>
 		</article>
 	);
 }
 
-function Identity({
-	row,
-	login,
-	nested,
-	path,
-	children,
-}: {
-	row: Repo;
-	login: string;
-	nested?: boolean;
-	path?: string;
-	children: ReactNode;
-}) {
+function Identity({ row, login, path, children }: { row: Repo; login: string; path?: string; children: ReactNode }) {
 	const { t } = useMessages(messages);
 	return (
 		<div className={styles.identity}>
-			{nested ? (
-				<code className={styles.path}>{row.path}</code>
-			) : row.private === undefined ? (
+			{row.private === undefined ? (
 				<strong>{row.name}</strong>
 			) : (
 				<a href={`https://github.com/${login}/${row.name}`} target="_blank" rel="noreferrer">
@@ -113,12 +99,8 @@ function Identity({
 			)}
 			<div className={styles.meta}>
 				{children}
-				{!nested && (
-					<>
-						{row.private !== undefined && <span>{t(row.private ? "private" : "public")}</span>}
-						{row.archived && <span>{t("archived")}</span>}
-					</>
-				)}
+				{row.private !== undefined && <span>{t(row.private ? "private" : "public")}</span>}
+				{row.archived && <span>{t("archived")}</span>}
 			</div>
 			{path && (
 				<div className={styles.path} title={row.path}>
@@ -131,24 +113,27 @@ function Identity({
 
 function Expand({
 	label,
+	children,
 	expanded,
 	id,
 	onClick,
 }: {
 	label: string;
+	children?: string;
 	expanded: boolean;
 	id: string;
 	onClick: () => void;
 }) {
 	return (
 		<button
-			className={styles.expand}
+			className={children ? styles.branchToggle : styles.expand}
 			type="button"
 			aria-controls={id}
 			aria-expanded={expanded}
-			aria-label={label}
+			aria-label={children ? `${children} · ${label}` : label}
 			onClick={onClick}
 		>
+			{children}
 			<svg
 				aria-hidden="true"
 				viewBox="0 0 16 16"
@@ -164,30 +149,17 @@ function Expand({
 	);
 }
 
-function Repository({
-	row,
-	login,
-	path,
-	nested = false,
-	filter,
-}: {
-	row: Repo;
-	login: string;
-	path?: string;
-	nested?: boolean;
-	filter: string;
-}) {
+function Repository({ row, login, path, filter }: { row: Repo; login: string; path?: string; filter: string }) {
 	const { t } = useMessages(messages);
 	const [expanded, toggle] = useState(false);
 	const id = useId();
 	const { state, branch } = summary(row, filter);
 	const active = row.branches.find((b) => b.active);
 	const name = active?.name ?? branch?.name;
-	const label = nested && row.path ? row.path : row.name;
 	return (
-		<article className={styles.item} aria-label={label}>
+		<article className={styles.item} aria-label={row.name}>
 			<div className={styles.row}>
-				<Identity row={row} login={login} nested={nested} path={path}>
+				<Identity row={row} login={login} path={path}>
 					{name && (
 						<code>
 							{active && (
@@ -217,58 +189,76 @@ function Repository({
 					{branch && row.branches.length > 1 && state !== "sync" && <small>{t("onBranch", branch.name)}</small>}
 					{state === "cloud" && !branch && <small>{t("empty")}</small>}
 				</div>
-				<div className={styles.files} data-dirty={dirty(row)}>
-					{dirty(row) ? (
-						<>
-							{!!row.modified && <span>{t("modified", row.modified)}</span>}
-							{!!row.untracked && <span>{t("untracked", row.untracked)}</span>}
-						</>
-					) : row.modified !== undefined ? (
-						t("clean")
-					) : (
-						"—"
-					)}
-				</div>
+				<LocalFiles row={row} />
 				{(row.path || branch) && (
-					<Expand label={t("details", label)} expanded={expanded} id={id} onClick={() => toggle(!expanded)} />
+					<Expand label={t("details", row.name)} expanded={expanded} id={id} onClick={() => toggle(!expanded)} />
 				)}
 			</div>
 			<div hidden={!expanded} className={styles.detail} id={id}>
-				{expanded && (
-					<>
-						{row.path && (
-							<div className={styles.location}>
-								{t("localPath")} <code>{row.path}</code>
-							</div>
-						)}
-						{row.branches.length > 0 && (
-							<>
-								<div className={styles.columns}>
-									<span>{t("branch")}</span>
-									<span>{t("state")}</span>
-									<span>{t("lastCommit")}</span>
-								</div>
-								{row.branches.map((b) => (
-									<div key={b.name} className={styles.branch}>
-										<code>
-											{b.active ? "● " : ""}
-											{b.name}
-										</code>
-										<Badge state={b.state} line={b} />
-										<CommitDate date={b.date} />
-									</div>
-								))}
-								{row.branches.some((b) => b.ahead || b.behind) && (
-									<div className={styles.sub}>{t("legend")}</div>
-								)}
-							</>
-						)}
-					</>
-				)}
+				{expanded && <BranchDetails rows={[row]} />}
 			</div>
 		</article>
 	);
 }
+
+function LocalFiles({ row }: { row: Repo }) {
+	const { t } = useMessages(messages);
+	return (
+		<div className={styles.files} data-dirty={dirty(row)}>
+			{dirty(row) ? (
+				<>
+					{!!row.modified && <span>{t("modified", row.modified)}</span>}
+					{!!row.untracked && <span>{t("untracked", row.untracked)}</span>}
+				</>
+			) : row.modified !== undefined ? (
+				t("clean")
+			) : (
+				"—"
+			)}
+		</div>
+	);
+}
+
+function BranchDetails({ rows }: { rows: Repo[] }) {
+	const { t } = useMessages(messages);
+	return (
+		<>
+			{rows.map((row) => (
+				<div key={row.path ?? row.name} className={styles.clone}>
+					{row.path && (
+						<div className={styles.location}>
+							{t("localPath")} <code>{row.path}</code>
+							{rows.length > 1 && <LocalFiles row={row} />}
+						</div>
+					)}
+					{row.branches.length > 0 && (
+						<>
+							<div className={styles.columns}>
+								<span>{t("branch")}</span>
+								<span>{t("state")}</span>
+								<span>{t("lastCommit")}</span>
+							</div>
+							{row.branches.map((b) => (
+								<div key={b.name} className={styles.branch}>
+									<code>
+										{b.active ? "● " : ""}
+										{b.name}
+									</code>
+									<Badge state={b.state} line={b} />
+									<CommitDate date={b.date} />
+								</div>
+							))}
+						</>
+					)}
+				</div>
+			))}
+			{rows.some((row) => row.branches.some((b) => b.ahead || b.behind)) && (
+				<div className={styles.sub}>{t("legend")}</div>
+			)}
+		</>
+	);
+}
+
 function Badge({ state, line }: { state: State; line?: Line }) {
 	const { t } = useMessages(messages);
 	return (
