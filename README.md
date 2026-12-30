@@ -18,6 +18,8 @@ The dashboard follows your Pi Roam language setting or, if none is set, your dev
 
 ## Remembered view
 
+Below the search field and filters, click anywhere on **In scanned folders only**, **Hide archived repositories** or **Group by repository** to toggle that option. In a narrow pane the options stack, and the sort menu stays next to the results count or just below it.
+
 GitHub Sync saves your search text, status, folder filter, visibility, both filter checkboxes, sort order and grouping in this browser. It restores them when you reopen the same panel with the same Pi user and GitHub account. A folder filter is ignored if the folder is no longer available or the selector is hidden. **Reset view** clears these choices without changing scan folders or running a scan. If browser storage is unavailable, the view still works until you reload.
 
 ## Scan folders

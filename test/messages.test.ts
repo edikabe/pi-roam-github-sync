@@ -27,6 +27,10 @@ it("renders the same server messages for English and French readers without fall
 	assert.equal(fr("changedClones", 2), "2 clones modifiés");
 	assert.equal(en("cloneCount", 1), "1 clone");
 	assert.equal(fr("cloneCount", 1), "1 clone");
+	assert.equal(en("displayOptions"), "Display options");
+	assert.equal(fr("displayOptions"), "Options d’affichage");
+	assert.equal(en("fileCount", 1), "1 file");
+	assert.equal(fr("fileCount", 2), "2 fichiers");
 	assert.equal(en("untracked", 2), "2 untracked files");
 	assert.equal(fr("untracked", 2), "2 fichiers non suivis");
 });

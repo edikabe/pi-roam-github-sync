@@ -12,13 +12,13 @@ import { usePaneShown } from "@earendil-works/pi-roam/v1/web/layout";
 import { useEffect, useEffectEvent, useState } from "react";
 import { CACHE_MS, type Panel, type Report } from "./contract.ts";
 import styles from "./dashboard.module.css";
-import { cards, otherStates } from "./filters.ts";
+import { cards } from "./filters.ts";
 import { Folders } from "./folders.tsx";
 import { messages } from "./messages.ts";
 import { inRoot, inScannedFolders, matches } from "./presentation.ts";
 import { RepositoryList } from "./repository-list.tsx";
-import { orders } from "./sorting.ts";
 import { useFilters } from "./use-filters.ts";
+import { ViewControls } from "./view-controls.tsx";
 
 export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 	const { t, locale } = useMessages(messages);
@@ -98,7 +98,8 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 
 function Inventory({ panel, report }: { panel: string; report: Report }) {
 	const { t } = useMessages(messages);
-	const { view, update, reset, unsaved } = useFilters(panel, report.login, report.roots);
+	const controls = useFilters(panel, report.login, report.roots);
+	const { view, update } = controls;
 	const { query, filter, folder, visibility, hideArchived, scannedOnly, order, grouped } = view;
 	const rows = report.rows.filter(
 		(r) =>
@@ -128,82 +129,7 @@ function Inventory({ panel, report }: { panel: string; report: Report }) {
 					</button>
 				))}
 			</div>
-			<div className={styles.filters}>
-				<input
-					type="search"
-					aria-label={t("search")}
-					placeholder={t("searchHint")}
-					value={query}
-					onChange={(e) => update({ query: e.target.value })}
-				/>
-				<select aria-label={t("state")} value={filter} onChange={(e) => update({ filter: e.target.value })}>
-					<option value="">{t("allStates")}</option>
-					{cards.map(([key, title]) => (
-						<option key={key} value={key} disabled={scannedOnly && key === "cloud"}>
-							{t(title)}
-						</option>
-					))}
-					{otherStates.map((key) => (
-						<option key={key} value={key}>
-							{t(key)}
-						</option>
-					))}
-				</select>
-				{report.roots.length > 1 && (
-					<select aria-label={t("folders")} value={folder} onChange={(e) => update({ folder: e.target.value })}>
-						<option value="">{t("allFolders")}</option>
-						{report.roots.map((path) => (
-							<option key={path} value={path}>
-								{path}
-							</option>
-						))}
-					</select>
-				)}
-				<select
-					aria-label={t("visibility")}
-					value={visibility}
-					onChange={(e) => update({ visibility: e.target.value })}
-				>
-					<option value="">{t("allVisibility")}</option>
-					<option value="private">{t("privateRepos")}</option>
-					<option value="public">{t("publicRepos")}</option>
-				</select>
-				<label>
-					<input
-						type="checkbox"
-						checked={scannedOnly}
-						onChange={(e) => update({ scannedOnly: e.target.checked })}
-					/>
-					{t("scannedOnly")}
-				</label>
-				<label>
-					<input
-						type="checkbox"
-						checked={hideArchived}
-						onChange={(e) => update({ hideArchived: e.target.checked })}
-					/>{" "}
-					{t("hideArchived")}
-				</label>
-				<button type="button" onClick={reset}>
-					{t("resetView")}
-				</button>
-			</div>
-			{unsaved && <div role="alert">{t("filtersNotSaved")}</div>}
-			{filter === "cloud" && <div className={styles.sub}>{t("scopeHint")}</div>}
-			<div className={styles.listBar}>
-				<span>{t("results", shown.length)}</span>
-				<label>
-					<input type="checkbox" checked={grouped} onChange={(e) => update({ grouped: e.target.checked })} />
-					{t("groupByRepo")}
-				</label>
-				<select aria-label={t("order")} value={order} onChange={(e) => update({ order: e.target.value })}>
-					{orders.map((value) => (
-						<option key={value} value={value}>
-							{t(value)}
-						</option>
-					))}
-				</select>
-			</div>
+			<ViewControls roots={report.roots} count={shown.length} controls={controls} />
 			<RepositoryList
 				report={report}
 				shown={shown}

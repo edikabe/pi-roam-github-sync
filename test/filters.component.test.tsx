@@ -4,6 +4,7 @@ import { BACKGROUND_CONTEXT as context } from "@earendil-works/pi-roam/v1";
 import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { pageStandIns, standIn } from "@earendil-works/pi-roam/v1/testing/page";
 import { PageView, usePageView } from "@earendil-works/pi-roam/v1/web";
+import { within } from "@testing-library/dom";
 import { Dashboard, Panel } from "../src/contract.ts";
 import web from "../src/web.tsx";
 
@@ -202,6 +203,40 @@ it("keeps working with a damaged record or denied browser writes and translates 
 		assert.ok(!screen.queryByRole("alert"));
 	} finally {
 		proto.setItem = original;
+		await close();
+	}
+});
+
+it("keeps all three clickable labels together and accessible after a language switch", async () => {
+	const { screen, user, behavior, calls, close } = await open({}, { roots: ["/a"] });
+	try {
+		const options = await screen.findByRole("group", { name: "Display options" });
+		assert.equal(within(options).getAllByRole("checkbox").length, 3);
+		assert.equal(screen.queryByRole("combobox", { name: "Scan folders" }), null);
+		for (const name of ["In scanned folders only", "Hide archived repositories", "Group by repository"]) {
+			const label = within(options).getByText(name, { selector: "label" });
+			await user.click(label);
+			within(options).getByRole("checkbox", { name, checked: name !== "Group by repository" });
+		}
+		assert.equal(screen.getAllByRole("link", { name: "project" }).length, 2);
+		await user.selectOptions(screen.getByRole("combobox", { name: "Sort order" }), "filesDesc");
+		behavior.setLanguage("fr");
+		const translated = await screen.findByRole("group", { name: "Options d’affichage" });
+		const box = within(translated).getByRole("checkbox", { name: "Grouper par dépôt", checked: false });
+		box.focus();
+		await user.keyboard(" ");
+		screen.getByRole("button", { name: "Voir les branches · project" });
+		const order = screen.getByRole("combobox", { name: "Ordre de tri" });
+		assert.equal(order.title, "Le plus de fichiers");
+		await user.type(screen.getByRole("searchbox"), "no-match");
+		screen.getByText("0 résultat");
+		await user.selectOptions(order, "nameDesc");
+		assert.equal(order.title, "Nom Z–A");
+		await user.click(screen.getByRole("button", { name: "Réinitialiser la vue" }));
+		assert.equal(order.value, "name");
+		screen.getByText("3 résultats");
+		assert.equal(calls(), 1);
+	} finally {
 		await close();
 	}
 });

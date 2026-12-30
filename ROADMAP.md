@@ -21,7 +21,8 @@
 - [x] [#7](https://github.com/edikabe/pi-roam-github-sync/issues/7) Remember filters, search, sort order and grouping locally per person, panel and GitHub account. Restore the view on startup.
 - [x] Manual validation by Julien: default grouping, branch panel and restoration of saved filters.
 - [x] Sort the dashboard by repository (A–Z by default), status or local file count in either direction. Remember the choice in grouped and flat views.
-- [ ] Manual validation by Julien of column sorting alongside the other 0.2.0 features.
+- [x] Enlarge and align the search, filters and sort controls. Keep the three checkboxes together and support narrow dashboard panes.
+- [ ] Manual validation by Julien of sorting and the new controls alongside the other 0.2.0 features.
 
 ## Other candidates for 0.2.0 (suggestions)
 

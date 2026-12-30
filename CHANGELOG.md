@@ -11,6 +11,9 @@
 - **EN:** Sort the results by repository name (A–Z by default), status priority or local file count in either direction, including grouped results.
 - **FR :** Tri des résultats par dépôt (A–Z par défaut), priorité de l’état ou nombre de fichiers locaux, dans les deux sens, y compris pour les groupes.
 
+- **EN:** Larger, aligned search, filter and sort controls. The three display options now sit together with full clickable labels and stack in narrow panes.
+- **FR :** Recherche, filtres et tri agrandis et alignés. Les trois options d’affichage sont réunies, avec des libellés entièrement cliquables. Elles s’empilent dans les volets étroits.
+
 ## [0.1.0] - 2026-12-29
 
 - **EN:** Read-only personal dashboard: clone matching, active branch and main/master comparison, local changes, filters and manual refresh.
