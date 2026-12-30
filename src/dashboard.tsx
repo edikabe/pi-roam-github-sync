@@ -4,21 +4,26 @@ import {
 	messageOf,
 	type ThingViewProps,
 	useAction,
+	useMe,
 	useMessages,
 	useMessageText,
 } from "@earendil-works/pi-roam/v1/web";
 import { usePaneShown } from "@earendil-works/pi-roam/v1/web/layout";
 import { useEffect, useEffectEvent, useState } from "react";
-import { CACHE_MS, type Panel, type Report, type State } from "./contract.ts";
+import { CACHE_MS, type Panel, type Report } from "./contract.ts";
 import styles from "./dashboard.module.css";
+import { cards, otherStates } from "./filters.ts";
 import { Folders } from "./folders.tsx";
 import { messages } from "./messages.ts";
 import { inRoot, inScannedFolders, matches, summary } from "./presentation.ts";
 import { RepositoryList } from "./repository-list.tsx";
+import { useFilters } from "./use-filters.ts";
 
-export function Screen({ held }: ThingViewProps<typeof Panel>) {
+export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 	const { t, locale } = useMessages(messages);
 	const action = useAction(held);
+	// Wait for the person before showing results: stored slots need that identity on first read.
+	const me = useMe();
 	// useAction keeps the last error as text. Keep its message too so a visible refusal follows language changes.
 	const messageText = useMessageText();
 	const [failure, setFailure] = useState<MessageData>();
@@ -85,47 +90,20 @@ export function Screen({ held }: ThingViewProps<typeof Panel>) {
 				<Folders roots={report.roots} busy={action.pending} onSave={(roots) => refresh(true, roots)} />
 			)}
 			<ErrorLine text={action.error && failure ? messageText(failure) : action.error} />
-			{report && <Inventory key={report.login} report={report} />}
+			{report && me && <Inventory key={report.login} panel={thing} report={report} />}
 		</div>
 	);
 }
-const cards = [
-	["clone", "clones"],
-	["sync", "synced"],
-	["attention", "attention"],
-	["dirty", "dirty"],
-	["cloud", "notCloned"],
-	["local", "local"],
-] as const;
-const otherStates = [
-	"ahead",
-	"behind",
-	"diverged",
-	"unpublished",
-	"missing",
-	"unknown",
-	"detached",
-	"empty",
-	"unmatched",
-	"external",
-	"error",
-] as const satisfies readonly State[];
-function Inventory({ report }: { report: Report }) {
+
+function Inventory({ panel, report }: { panel: string; report: Report }) {
 	const { t, locale } = useMessages(messages);
-	const [query, search] = useState("");
-	const [filter, select] = useState("");
-	const [folder, choose] = useState("");
-	const root = report.roots.includes(folder) ? folder : "";
-	const [visibility, restrict] = useState("");
-	const [hide, hideArchives] = useState(false);
-	const [scannedOnly, setScannedOnly] = useState(false);
-	const [order, setOrder] = useState("priority");
-	const [grouped, setGrouped] = useState(false);
+	const { view, update, reset, unsaved } = useFilters(panel, report.login, report.roots);
+	const { query, filter, folder, visibility, hideArchived, scannedOnly, order, grouped } = view;
 	const rows = report.rows.filter(
 		(r) =>
-			inRoot(r.path, root) &&
+			inRoot(r.path, folder) &&
 			(!scannedOnly || inScannedFolders(r, report.roots)) &&
-			(!hide || !r.archived) &&
+			(!hideArchived || !r.archived) &&
 			(!visibility || r.private === (visibility === "private")) &&
 			[r.name, r.path, ...r.branches.map((b) => b.name)].some((x) =>
 				x?.toLowerCase().includes(query.trim().toLowerCase()),
@@ -147,7 +125,7 @@ function Inventory({ report }: { report: Report }) {
 						data-filter={key}
 						disabled={scannedOnly && key === "cloud"}
 						aria-pressed={key === filter}
-						onClick={() => select(key === filter ? "" : key)}
+						onClick={() => update({ filter: key === filter ? "" : key })}
 					>
 						<strong>{t("count", rows.filter((r) => matches(r, key)).length)}</strong> {t(title)}
 					</button>
@@ -159,9 +137,9 @@ function Inventory({ report }: { report: Report }) {
 					aria-label={t("search")}
 					placeholder={t("searchHint")}
 					value={query}
-					onChange={(e) => search(e.target.value)}
+					onChange={(e) => update({ query: e.target.value })}
 				/>
-				<select aria-label={t("state")} value={filter} onChange={(e) => select(e.target.value)}>
+				<select aria-label={t("state")} value={filter} onChange={(e) => update({ filter: e.target.value })}>
 					<option value="">{t("allStates")}</option>
 					{cards.map(([key, title]) => (
 						<option key={key} value={key} disabled={scannedOnly && key === "cloud"}>
@@ -175,7 +153,7 @@ function Inventory({ report }: { report: Report }) {
 					))}
 				</select>
 				{report.roots.length > 1 && (
-					<select aria-label={t("folders")} value={root} onChange={(e) => choose(e.target.value)}>
+					<select aria-label={t("folders")} value={folder} onChange={(e) => update({ folder: e.target.value })}>
 						<option value="">{t("allFolders")}</option>
 						{report.roots.map((path) => (
 							<option key={path} value={path}>
@@ -184,7 +162,11 @@ function Inventory({ report }: { report: Report }) {
 						))}
 					</select>
 				)}
-				<select aria-label={t("visibility")} value={visibility} onChange={(e) => restrict(e.target.value)}>
+				<select
+					aria-label={t("visibility")}
+					value={visibility}
+					onChange={(e) => update({ visibility: e.target.value })}
+				>
 					<option value="">{t("allVisibility")}</option>
 					<option value="private">{t("privateRepos")}</option>
 					<option value="public">{t("publicRepos")}</option>
@@ -193,26 +175,31 @@ function Inventory({ report }: { report: Report }) {
 					<input
 						type="checkbox"
 						checked={scannedOnly}
-						onChange={(e) => {
-							setScannedOnly(e.target.checked);
-							if (e.target.checked && filter === "cloud") select("");
-						}}
+						onChange={(e) => update({ scannedOnly: e.target.checked })}
 					/>
 					{t("scannedOnly")}
 				</label>
 				<label>
-					<input type="checkbox" checked={hide} onChange={(e) => hideArchives(e.target.checked)} />{" "}
+					<input
+						type="checkbox"
+						checked={hideArchived}
+						onChange={(e) => update({ hideArchived: e.target.checked })}
+					/>{" "}
 					{t("hideArchived")}
 				</label>
+				<button type="button" onClick={reset}>
+					{t("resetView")}
+				</button>
 			</div>
+			{unsaved && <div role="alert">{t("filtersNotSaved")}</div>}
 			{filter === "cloud" && <div className={styles.sub}>{t("scopeHint")}</div>}
 			<div className={styles.listBar}>
 				<span>{t("results", shown.length)}</span>
 				<label>
-					<input type="checkbox" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} />
+					<input type="checkbox" checked={grouped} onChange={(e) => update({ grouped: e.target.checked })} />
 					{t("groupByRepo")}
 				</label>
-				<select aria-label={t("order")} value={order} onChange={(e) => setOrder(e.target.value)}>
+				<select aria-label={t("order")} value={order} onChange={(e) => update({ order: e.target.value })}>
 					<option value="priority">{t("priority")}</option>
 					<option value="name">{t("alphabetical")}</option>
 				</select>

@@ -16,11 +16,15 @@ The dashboard follows your Pi Roam language setting or, if none is set, your dev
 2. In Pi Roam → Plugins → Add plugin, enter `git:github.com/edikabe/pi-roam-github-sync`. For local development, use the plugin folder instead. Do not install both sources. Ask “Create a GitHub Sync dashboard.” Only a human Pi owner with the panel’s permissions can inspect the account. The agent’s `make` tool does not read repositories.
 3. Open the dashboard, click a counter or filter by status, visibility, name, path or branch. Switching tabs in the same pane keeps the search and filters. The last successful inventory is reused in memory for two minutes, even across windows. After that, returning to the panel checks again. **Refresh** bypasses the cache immediately, for example after switching `gh` accounts. There is no background job.
 
+## Remembered view
+
+GitHub Sync saves your search text, status, folder filter, visibility, both filter checkboxes, sort order and grouping in this browser. It restores them when you reopen the same panel with the same Pi user and GitHub account. A folder filter is ignored if the folder is no longer available or the selector is hidden. **Reset view** clears these choices without changing scan folders or running a scan. If browser storage is unavailable, the view still works until you reload.
+
 ## Scan folders
 
 By default, the panel scans `~/code/repos` and direct child repositories of your home directory named `dotfiles` or `.dotfiles`, including variants such as `dotfiles-common` (suffixes separated by `-`, `_` or `.`). It checks only these names for a `.git` file or directory; it does not walk your whole home directory.
 
-Open **Scan folders** as the Pi owner. Enter one trusted folder per line (up to 32, absolute paths or `~/…`). **Save and scan** replaces the automatic list for this panel; **Use defaults** restores discovery. Only folder settings persist, never the inventory. No files are moved or deleted. Home and its parent directories are rejected. Explicit roots may be hidden. Root aliases and overlapping trees are deduplicated; distinct clones remain separate. Use **All folders** to filter by location.
+Open **Scan folders** as the Pi owner. Enter one trusted folder per line (up to 32, absolute paths or `~/…`). **Save and scan** replaces the automatic list for this panel; **Use defaults** restores discovery. The panel stores only the folder settings, never the inventory. No files are moved or deleted. Home and its parent directories are rejected. Explicit roots may be hidden. Root aliases and overlapping trees are deduplicated; distinct clones remain separate. Use **All folders** to filter by location.
 
 Select **In scanned folders only** to show repositories found locally, including those without a remote or absent from the GitHub inventory. The cards and results update without a new scan. The account total in the header stays unchanged. Clear the checkbox to see undetected repositories again.
 

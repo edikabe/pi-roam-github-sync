@@ -17,12 +17,13 @@
 ## In progress — 0.2.0
 
 - [x] Group filtered results by GitHub repository on demand, keeping each clone’s path, status and branch details.
-- [ ] Manual validation of grouped and flat views by Julien.
+- [x] [#7](https://github.com/edikabe/pi-roam-github-sync/issues/7) Remember filters, search, sort order and grouping locally per person, panel and GitHub account. Restore the view on startup.
+- [ ] Manual validation of grouped and flat views and filter restoration by Julien.
 
 ## Other candidates for 0.2.0 (suggestions)
 
 - [ ] [#9](https://github.com/edikabe/pi-roam-github-sync/issues/9) Open a clone in Finder or Pi Roam.
-- [ ] [#7](https://github.com/edikabe/pi-roam-github-sync/issues/7) Favorites and saved view preferences.
+- [ ] [#7](https://github.com/edikabe/pi-roam-github-sync/issues/7) Favorites (remaining scope).
 
 ## Unscheduled ideas
 
