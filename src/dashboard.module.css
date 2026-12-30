@@ -108,12 +108,14 @@
 .filters input[type="search"] {
 	flex: 1 1 190px;
 }
+.listBar label,
 .filters label {
 	display: flex;
 	align-items: center;
 	gap: 5px;
 	font-size: 13px;
 }
+.listBar input[type="checkbox"],
 .filters input[type="checkbox"] {
 	margin: 0;
 }
@@ -234,6 +236,7 @@
 	color: var(--semantic-color-text-on-secondary-fill-information);
 }
 .badge:is(
+		[data-state="attention"],
 		[data-state="ahead"],
 		[data-state="unknown"],
 		[data-state="unpublished"],
@@ -426,4 +429,14 @@
 .filters select {
 	max-width: 100%;
 	text-overflow: ellipsis;
+}
+.clones .identity {
+	padding-inline-start: 10px;
+	border-inline-start: 2px solid var(--line);
+}
+.clones .path {
+	color: var(--main);
+}
+.listBar > span {
+	margin-inline-end: auto;
 }

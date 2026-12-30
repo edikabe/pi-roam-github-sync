@@ -61,3 +61,16 @@ export function inRoot(path: string | undefined, root: string) {
 export function inScannedFolders(row: Repo, roots: readonly string[]): boolean {
 	return !!row.path && row.status !== "error" && roots.some((root) => inRoot(row.path, root));
 }
+
+// A report covers one account. Only matched clones have a GitHub name; the rest
+// may just share a folder name. First occurrence preserves the current sort order.
+export function groupByRepository(rows: readonly Repo[]): Repo[][] {
+	return [...Map.groupBy(rows, (row) => (matches(row, "clone") ? row.name.toLowerCase() : row)).values()];
+}
+
+export function cloneCounts(rows: readonly Repo[]) {
+	return {
+		attention: rows.filter((row) => matches(row, "attention")).length,
+		changed: rows.filter(dirty).length,
+	};
+}

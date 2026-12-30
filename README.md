@@ -30,6 +30,8 @@ Select **In scanned folders only** to show repositories found locally, including
 
 **Needs review first** puts errors and diverged branches at the top. **Name A–Z** restores alphabetical order. Each badge shows the highest-priority branch status or the matching branch when you filter by a specific status. Local file changes are shown separately. Expand a row with the chevron to see its local path, individual branches and commit dates.
 
+Select **Group by repository** next to the sort order to collapse multiple visible clones of the same GitHub repository into one row. The row shows how many need review and how many have local changes. Expand it to compare full paths, branches and statuses. Filters apply first; counters still count individual results. Unmatched folders with the same name stay separate.
+
 - The header counts repositories owned by the active personal GitHub account, including forks and archived repositories visible to `gh`. Cards count rows: one repository can have several clones. Categories overlap because uncommitted changes do not affect commit synchronization.
 - The dashboard matches SSH or HTTPS remote URLs, not directory names. It shows one clone per path and matching personal repository. It does not query other owners. **Outside this account** includes unrecognized URLs.
 - Branches are compared by name: the active branch (●), `main` and `master` when present. ↑ counts commits ahead locally; ↓ counts commits ahead on GitHub. Dates refer to the latest local commit, or the remote commit if the local branch is absent. Undetected repositories show their default branch.

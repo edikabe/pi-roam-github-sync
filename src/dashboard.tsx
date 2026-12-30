@@ -8,12 +8,13 @@ import {
 	useMessageText,
 } from "@earendil-works/pi-roam/v1/web";
 import { usePaneShown } from "@earendil-works/pi-roam/v1/web/layout";
-import { useEffect, useEffectEvent, useId, useState } from "react";
-import { CACHE_MS, type Line, type Panel, type Repo, type Report, type State } from "./contract.ts";
+import { useEffect, useEffectEvent, useState } from "react";
+import { CACHE_MS, type Panel, type Report, type State } from "./contract.ts";
 import styles from "./dashboard.module.css";
 import { Folders } from "./folders.tsx";
 import { messages } from "./messages.ts";
-import { dirty, inRoot, inScannedFolders, matches, summary } from "./presentation.ts";
+import { inRoot, inScannedFolders, matches, summary } from "./presentation.ts";
+import { RepositoryList } from "./repository-list.tsx";
 
 export function Screen({ held }: ThingViewProps<typeof Panel>) {
 	const { t, locale } = useMessages(messages);
@@ -119,6 +120,7 @@ function Inventory({ report }: { report: Report }) {
 	const [hide, hideArchives] = useState(false);
 	const [scannedOnly, setScannedOnly] = useState(false);
 	const [order, setOrder] = useState("priority");
+	const [grouped, setGrouped] = useState(false);
 	const rows = report.rows.filter(
 		(r) =>
 			inRoot(r.path, root) &&
@@ -134,12 +136,6 @@ function Inventory({ report }: { report: Report }) {
 		const rank = order === "priority" ? summary(a).rank - summary(b).rank : 0;
 		return rank || a.name.localeCompare(b.name, locale);
 	});
-	const seen = new Set<string>();
-	const duplicates = new Set<string>();
-	for (const row of report.rows) {
-		if (seen.has(row.name)) duplicates.add(row.name);
-		seen.add(row.name);
-	}
 	return (
 		<>
 			{report.skipped > 0 && <div role="alert">{t("partial", report.skipped)}</div>}
@@ -212,192 +208,16 @@ function Inventory({ report }: { report: Report }) {
 			{filter === "cloud" && <div className={styles.sub}>{t("scopeHint")}</div>}
 			<div className={styles.listBar}>
 				<span>{t("results", shown.length)}</span>
+				<label>
+					<input type="checkbox" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} />
+					{t("groupByRepo")}
+				</label>
 				<select aria-label={t("order")} value={order} onChange={(e) => setOrder(e.target.value)}>
 					<option value="priority">{t("priority")}</option>
 					<option value="name">{t("alphabetical")}</option>
 				</select>
 			</div>
-			{!shown.length ? (
-				<p className={styles.empty}>{t("noResults")}</p>
-			) : (
-				<div className={styles.list}>
-					<div className={styles.head}>
-						<span>{t("repo")}</span>
-						<span>{t("state")}</span>
-						<span>{t("files")}</span>
-					</div>
-					{shown.map((row) => (
-						<Repository
-							key={JSON.stringify([row.name, row.path])}
-							row={row}
-							filter={filter}
-							login={report.login}
-							root={report.roots.find((dir) => inRoot(row.path, dir)) ?? ""}
-							duplicate={duplicates.has(row.name)}
-						/>
-					))}
-				</div>
-			)}
+			<RepositoryList report={report} shown={shown} filter={filter} grouped={grouped} />
 		</>
-	);
-}
-
-function Repository({
-	row,
-	login,
-	root,
-	duplicate,
-	filter,
-}: {
-	row: Repo;
-	filter: string;
-	login: string;
-	root: string;
-	duplicate: boolean;
-}) {
-	const { t } = useMessages(messages);
-	const [expanded, toggle] = useState(false);
-	const id = useId();
-	const { state, branch } = summary(row, filter);
-	const active = row.branches.find((b) => b.active);
-	const name = active?.name ?? branch?.name;
-	const path = row.path?.startsWith(`${root}/`) ? row.path.slice(root.length + 1) : row.path;
-	return (
-		<article className={styles.item} aria-label={row.name}>
-			<div className={styles.row}>
-				<div className={styles.identity}>
-					{row.private === undefined ? (
-						<strong>{row.name}</strong>
-					) : (
-						<a href={`https://github.com/${login}/${row.name}`} target="_blank" rel="noreferrer">
-							{row.name} <span aria-hidden="true">↗</span>
-						</a>
-					)}
-					<div className={styles.meta}>
-						{name && (
-							<code>
-								{active && (
-									<svg
-										aria-label={t("active")}
-										role="img"
-										viewBox="0 0 16 16"
-										width="13"
-										height="13"
-										fill="none"
-										stroke="currentColor"
-										strokeWidth="1.5"
-									>
-										<title>{t("active")}</title>
-										<circle cx="4" cy="3" r="2" />
-										<circle cx="4" cy="13" r="2" />
-										<circle cx="12" cy="4" r="2" />
-										<path d="M4 5v6M12 6c0 5-8 1-8 5" />
-									</svg>
-								)}
-								{name}
-							</code>
-						)}
-						{row.private !== undefined && <span>{t(row.private ? "private" : "public")}</span>}
-						{row.archived && <span>{t("archived")}</span>}
-					</div>
-					{duplicate && path && (
-						<div className={styles.path} title={row.path}>
-							{path}
-						</div>
-					)}
-				</div>
-				<div className={styles.status}>
-					<Badge state={state} line={branch} />
-					{branch && row.branches.length > 1 && state !== "sync" && <small>{t("onBranch", branch.name)}</small>}
-					{state === "cloud" && !branch && <small>{t("empty")}</small>}
-				</div>
-				<div className={styles.files} data-dirty={dirty(row)}>
-					{dirty(row) ? (
-						<>
-							{!!row.modified && <span>{t("modified", row.modified)}</span>}
-							{!!row.untracked && <span>{t("untracked", row.untracked)}</span>}
-						</>
-					) : row.modified !== undefined ? (
-						t("clean")
-					) : (
-						"—"
-					)}
-				</div>
-				{(row.path || branch) && (
-					<button
-						className={styles.expand}
-						type="button"
-						aria-controls={id}
-						aria-expanded={expanded}
-						aria-label={t("details", row.name)}
-						onClick={() => toggle(!expanded)}
-					>
-						<svg
-							aria-hidden="true"
-							viewBox="0 0 16 16"
-							width="16"
-							height="16"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="1.6"
-						>
-							<path d="m5 3 5 5-5 5" />
-						</svg>
-					</button>
-				)}
-			</div>
-			<div hidden={!expanded} className={styles.detail} id={id}>
-				{expanded && (
-					<>
-						{row.path && (
-							<div className={styles.location}>
-								{t("localPath")} <code>{row.path}</code>
-							</div>
-						)}
-						{row.branches.length > 0 && (
-							<>
-								<div className={styles.columns}>
-									<span>{t("branch")}</span>
-									<span>{t("state")}</span>
-									<span>{t("lastCommit")}</span>
-								</div>
-								{row.branches.map((b) => (
-									<div key={b.name} className={styles.branch}>
-										<code>
-											{b.active ? "● " : ""}
-											{b.name}
-										</code>
-										<Badge state={b.state} line={b} />
-										<CommitDate date={b.date} />
-									</div>
-								))}
-								{row.branches.some((b) => b.ahead || b.behind) && (
-									<div className={styles.sub}>{t("legend")}</div>
-								)}
-							</>
-						)}
-					</>
-				)}
-			</div>
-		</article>
-	);
-}
-function Badge({ state, line }: { state: State; line?: Line }) {
-	const { t } = useMessages(messages);
-	return (
-		<span className={styles.badge} data-state={state}>
-			{t(state)}
-			{line?.ahead ? ` ↑${t("count", line.ahead)}` : ""}
-			{line?.behind ? ` ↓${t("count", line.behind)}` : ""}
-		</span>
-	);
-}
-function CommitDate({ date }: { date?: string }) {
-	const { t } = useMessages(messages);
-	if (!date || Number.isNaN(Date.parse(date))) return <span>{date ?? "—"}</span>;
-	return (
-		<time title={t("commitTime", date)} dateTime={date}>
-			{t("commitDate", date)}
-		</time>
 	);
 }

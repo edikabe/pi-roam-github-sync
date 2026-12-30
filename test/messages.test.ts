@@ -23,6 +23,10 @@ it("renders the same server messages for English and French readers without fall
 	assert.equal(fr("repositories", 1), "1 dépôt GitHub");
 	assert.equal(en("results", 0), "0 results");
 	assert.equal(fr("results", 0), "0 résultat");
+	assert.equal(en("changedClones", 2), "2 modified clones");
+	assert.equal(fr("changedClones", 2), "2 clones modifiés");
+	assert.equal(en("cloneCount", 1), "1 clone");
+	assert.equal(fr("cloneCount", 1), "1 clone");
 	assert.equal(en("untracked", 2), "2 untracked files");
 	assert.equal(fr("untracked", 2), "2 fichiers non suivis");
 });

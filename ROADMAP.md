@@ -2,7 +2,7 @@
 
 ## Released versions
 
-See [GitHub Releases](https://github.com/edikabe/pi-roam-github-sync/releases) for verified tags and release dates.
+- [0.1.0](https://github.com/edikabe/pi-roam-github-sync/releases/tag/v0.1.0) (2026-12-29) — Read-only personal inventory, multi-folder clone discovery and a bilingual dashboard.
 
 ## First release scope — 0.1.0
 
@@ -14,11 +14,12 @@ See [GitHub Releases](https://github.com/edikabe/pi-roam-github-sync/releases) f
 - [x] Optional “In scanned folders only” filter for confirmed local repositories across all roots.
 - [x] Manual validation of multiple roots and the scanned-only filter.
 
-## In progress
+## In progress — 0.2.0
 
-No further feature has been scheduled.
+- [x] Group filtered results by GitHub repository on demand, keeping each clone’s path, status and branch details.
+- [ ] Manual validation of grouped and flat views by Julien.
 
-## Candidate 0.2.0 (suggestion)
+## Other candidates for 0.2.0 (suggestions)
 
 - [ ] [#9](https://github.com/edikabe/pi-roam-github-sync/issues/9) Open a clone in Finder or Pi Roam.
 - [ ] [#7](https://github.com/edikabe/pi-roam-github-sync/issues/7) Favorites and saved view preferences.

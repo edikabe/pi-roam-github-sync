@@ -178,3 +178,102 @@ it("localizes the dashboard in place, filters clones and refreshes on demand", a
 		await page.close(context);
 	}
 });
+
+it("groups only visible clones, preserves their details and counts, and switches language without scanning", async () => {
+	let calls = 0;
+	const pi = ids.workspace("pi"),
+		panel = ids.thing("groups", Panel);
+	const page = await pageStandIns(
+		{
+			tree: {
+				workspace: pi,
+				kind: ids.kind("pi.things.pi"),
+				name: "Root",
+				things: [{ thing: panel, kind: Panel.name, name: "GitHub Sync", ticks: ["read"] }],
+			},
+			serve: [
+				standIn(Panel, () => ({
+					configure: async () => assert.fail("Unexpected scan folder change"),
+					inspect: async () => {
+						calls++;
+						return {
+							login: "demo",
+							total: 2,
+							roots: ["/work", "/home"],
+							time: Date.now(),
+							skipped: 0,
+							rows: [
+								{
+									name: "project",
+									private: false,
+									path: "/home/project",
+									modified: 1,
+									branches: [{ name: "dev", active: true, state: "sync" }],
+								},
+								{
+									name: "alpha",
+									private: true,
+									path: "/work/alpha",
+									modified: 0,
+									branches: [{ name: "main", active: true, state: "ahead", ahead: 1 }],
+								},
+								{
+									name: "project",
+									private: false,
+									path: "/work/project",
+									modified: 0,
+									branches: [{ name: "main", active: true, state: "behind", behind: 2 }],
+								},
+							],
+						};
+					},
+				})),
+			],
+			builtIns: ["things", "transcript", "mentions", "preferences"],
+			facets: [{ name: "edikabe.github-sync", facet: web }],
+			address: `/w/${pi}/t/${panel}?view=${Dashboard}`,
+		},
+		context,
+	);
+	try {
+		page.render(<Page />);
+		const { screen, user } = page;
+		const box = await screen.findByRole("checkbox", { name: "Group by repository", checked: false });
+		assert.equal(screen.getAllByRole("link", { name: "project" }).length, 2);
+		await user.click(box);
+		screen.getByText("3 results");
+		screen.getByRole("button", { name: "3 Clones" });
+		assert.deepEqual(
+			screen.getAllByRole("link").map((a: HTMLElement) => a.getAttribute("href")),
+			["https://github.com/demo/project", "https://github.com/demo/alpha"],
+		);
+		screen.getByText("2 clones");
+		screen.getByText("1 to review");
+		screen.getByText("1 modified clone");
+		await user.click(screen.getByRole("button", { name: "Clones of project", expanded: false }));
+		screen.getByText("/work/project");
+		screen.getByText("/home/project");
+		screen.getByText("Behind ↓2");
+		await user.click(screen.getByRole("button", { name: "Details for /home/project" }));
+		page.behavior.setLanguage("fr");
+		await screen.findByRole("checkbox", { name: "Grouper par dépôt", checked: true });
+		screen.getByRole("button", { name: "Détails de /home/project", expanded: true });
+		screen.getByText("1 à vérifier");
+		screen.getByText("1 clone modifié");
+		await user.click(screen.getByRole("button", { name: "Clones de project", expanded: true }));
+		assert.ok(!screen.queryByText("/home/project"));
+		await user.selectOptions(screen.getByRole("combobox", { name: "Ordre de tri" }), "name");
+		assert.equal(screen.getAllByRole("article")[0].getAttribute("aria-label"), "alpha");
+		await user.click(screen.getByRole("button", { name: "1 Modifiés" }));
+		screen.getByText("1 résultat");
+		screen.getByText("/home/project");
+		screen.getByText("Aucun dépôt n’a plusieurs clones dans ces résultats.");
+		assert.ok(!screen.queryByText("/work/project"));
+		await user.click(box);
+		screen.getByRole("button", { name: "1 Modifiés", pressed: true });
+		assert.equal(calls, 1);
+		assert.deepEqual(page.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});

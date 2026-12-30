@@ -1,5 +1,10 @@
 # Changelog / Historique
 
+## Unreleased / À venir
+
+- **EN:** Optionally group filtered clones by GitHub repository. Expand a group to inspect each path and its branches.
+- **FR :** Regroupement facultatif des clones filtrés par dépôt GitHub. Déplie un groupe pour consulter chaque chemin et ses branches.
+
 ## [0.1.0] - 2026-12-29
 
 - **EN:** Read-only personal dashboard: clone matching, active branch and main/master comparison, local changes, filters and manual refresh.
