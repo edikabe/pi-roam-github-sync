@@ -1,5 +1,6 @@
 import { bool, obj, type Static, str } from "@earendil-works/pi-roam/v1";
 import type { State } from "./contract.ts";
+import { defaultOrder, type Order, readOrder } from "./sorting.ts";
 
 export const cards = [
 	["clone", "clones"],
@@ -44,18 +45,18 @@ export const defaults: View = {
 	visibility: "",
 	hideArchived: false,
 	scannedOnly: false,
-	order: "priority",
+	order: defaultOrder,
 	grouped: true,
 };
 
 // Validate the current choices on both read and edit. A hidden folder selector must
 // not keep filtering out undetected repositories after the scan roots change.
-export function applicable(view: View, roots: readonly string[]): View {
+export function applicable(view: View, roots: readonly string[]): View & { order: Order } {
 	return {
 		...view,
 		filter: states.has(view.filter) && !(view.scannedOnly && view.filter === "cloud") ? view.filter : "",
 		folder: roots.length > 1 && roots.includes(view.folder) ? view.folder : "",
 		visibility: view.visibility === "private" || view.visibility === "public" ? view.visibility : "",
-		order: view.order === "name" ? "name" : "priority",
+		order: readOrder(view.order),
 	};
 }

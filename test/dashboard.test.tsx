@@ -249,14 +249,30 @@ it("groups only visible clones, preserves their details and counts, and switches
 		screen.getByRole("button", { name: "3 Clones" });
 		assert.deepEqual(
 			screen.getAllByRole("link").map((a: HTMLElement) => a.getAttribute("href")),
-			["https://github.com/demo/project", "https://github.com/demo/alpha"],
+			["https://github.com/demo/alpha", "https://github.com/demo/project"],
 		);
+		const order = screen.getByRole("combobox", { name: "Sort order" });
+		const first = () => screen.getAllByRole("article")[0].getAttribute("aria-label");
+		assert.equal(order.value, "name");
+		await user.click(screen.getByRole("button", { name: "Repository", pressed: true }));
+		assert.equal(order.value, "nameDesc");
+		assert.equal(first(), "project");
+		await user.click(screen.getByRole("button", { name: "Status", pressed: false }));
+		assert.equal(order.value, "priority");
+		assert.equal(first(), "project");
+		await user.keyboard("{Enter}");
+		assert.equal(order.value, "priorityReverse");
+		assert.equal(first(), "alpha");
 		screen.getByText("2 clones");
+		screen.getByText("1 file");
 		screen.getByText("1 to review");
 		screen.getByText("1 modified clone");
 		const show = screen.getByRole("button", { name: "Show branches · project", expanded: false });
 		assert.ok(!screen.queryByRole("region", { name: "Branches of project" }));
 		await user.click(show);
+		await user.click(screen.getByRole("button", { name: "Local files" }));
+		assert.equal(order.value, "filesDesc");
+		assert.equal(first(), "project");
 		const details = screen.getByRole("region", { name: "Branches of project" });
 		assert.equal(show.getAttribute("aria-controls"), details.id);
 		const panel = within(details);
@@ -274,6 +290,10 @@ it("groups only visible clones, preserves their details and counts, and switches
 		page.behavior.setLanguage("fr");
 		await screen.findByRole("checkbox", { name: "Grouper par dépôt", checked: true });
 		screen.getByRole("region", { name: "Branches de project" });
+		await user.click(screen.getByRole("button", { name: "Fichiers locaux", pressed: true }));
+		assert.equal(order.value, "filesAsc");
+		assert.equal(first(), "alpha");
+		screen.getByText("1 fichier");
 		panel.getByText("En retard ↓2");
 		panel.getByText("1 fichier modifié");
 		screen.getByText("1 à vérifier");

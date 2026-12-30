@@ -3,22 +3,27 @@ import { type ReactNode, useId, useState } from "react";
 import type { Line, Repo, Report, State } from "./contract.ts";
 import styles from "./dashboard.module.css";
 import { messages } from "./messages.ts";
-import { cloneCounts, dirty, groupByRepository, inRoot, summary } from "./presentation.ts";
+import { cloneCounts, dirty, inRoot, summary } from "./presentation.ts";
+import { columns, fileCount, nextOrder, type Order, sortedResults } from "./sorting.ts";
 
 export function RepositoryList({
 	report,
 	shown,
 	filter,
 	grouped,
+	order,
+	onOrder,
 }: {
 	report: Report;
 	shown: Repo[];
 	filter: string;
 	grouped: boolean;
+	order: Order;
+	onOrder: (order: Order) => void;
 }) {
-	const { t } = useMessages(messages);
+	const { t, locale } = useMessages(messages);
 	if (!shown.length) return <p className={styles.empty}>{t("noResults")}</p>;
-	const groups = grouped ? groupByRepository(shown) : shown.map((row) => [row]);
+	const groups = sortedResults(shown, grouped, order, locale);
 	const seen = new Set<string>();
 	const duplicates = new Set<string>();
 	for (const row of report.rows) {
@@ -29,11 +34,7 @@ export function RepositoryList({
 		<>
 			{grouped && groups.length === shown.length && <p className={styles.sub}>{t("noCloneGroups")}</p>}
 			<div className={styles.list} data-groups={groups.length < shown.length}>
-				<div className={styles.head}>
-					<span>{t("repo")}</span>
-					<span>{t("state")}</span>
-					<span>{t("files")}</span>
-				</div>
+				<SortHeading order={order} onOrder={onOrder} />
 				{groups.map((rows) => {
 					const row = rows[0];
 					if (rows.length > 1) return <CloneGroup key={row.name} rows={rows} login={report.login} />;
@@ -55,11 +56,37 @@ export function RepositoryList({
 	);
 }
 
+function SortHeading({ order, onOrder }: { order: Order; onOrder: (order: Order) => void }) {
+	const { t } = useMessages(messages);
+	const ascending = order === "name" || order === "priorityReverse" || order === "filesAsc";
+	return (
+		<fieldset className={styles.head} aria-label={t("order")}>
+			{columns.map((column) => {
+				const active = column.first === order || column.reverse === order;
+				const next = nextOrder(column, order);
+				return (
+					<button
+						key={column.label}
+						type="button"
+						aria-pressed={active}
+						aria-description={active ? t(order) : undefined}
+						title={t(next)}
+						onClick={() => onOrder(next)}
+					>
+						{t(column.label)} <span aria-hidden="true">{!active ? "↕" : ascending ? "↑" : "↓"}</span>
+					</button>
+				);
+			})}
+		</fieldset>
+	);
+}
+
 function CloneGroup({ rows, login }: { rows: Repo[]; login: string }) {
 	const { t } = useMessages(messages);
 	const [expanded, toggle] = useState(false);
 	const id = useId();
 	const { attention, changed } = cloneCounts(rows);
+	const files = fileCount(rows);
 	const first = rows[0];
 	return (
 		<article className={styles.item} aria-label={first.name}>
@@ -73,7 +100,8 @@ function CloneGroup({ rows, login }: { rows: Repo[]; login: string }) {
 					</span>
 				</div>
 				<div className={styles.files} data-dirty={changed > 0}>
-					{changed ? t("changedClones", changed) : t("clean")}
+					{files !== undefined && files > 0 && <span>{t("fileCount", files)}</span>}
+					{changed ? t("changedClones", changed) : files === undefined ? "—" : t("clean")}
 				</div>
 				<Expand expanded={expanded} id={id} onClick={() => toggle(!expanded)} label={first.name}>
 					{t(expanded ? "hideBranches" : "showBranches")}

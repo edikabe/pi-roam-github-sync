@@ -84,7 +84,8 @@ async function selectView() {
 		await user.type(await screen.findByRole("searchbox"), "dev");
 		await user.selectOptions(screen.getByRole("combobox", { name: "Scan folders" }), "/a");
 		await user.selectOptions(screen.getByRole("combobox", { name: "Visibility" }), "private");
-		await user.selectOptions(screen.getByRole("combobox", { name: "Sort order" }), "name");
+		await user.selectOptions(screen.getByRole("combobox", { name: "Sort order" }), "filesAsc");
+		screen.getByRole("button", { name: "Local files", pressed: true });
 		for (const name of ["In scanned folders only", "Hide archived repositories"]) {
 			await user.click(screen.getByRole("checkbox", { name }));
 		}
@@ -109,7 +110,8 @@ it("restores the full view on a fresh page in French and can clear it without sc
 		screen.getByRole("button", { name: "2 Modifiés", pressed: true });
 		assert.equal(screen.getByRole("combobox", { name: "Dossiers analysés" }).value, "/a");
 		assert.equal(screen.getByRole("combobox", { name: "Visibilité" }).value, "private");
-		assert.equal(screen.getByRole("combobox", { name: "Ordre de tri" }).value, "name");
+		assert.equal(screen.getByRole("combobox", { name: "Ordre de tri" }).value, "filesAsc");
+		screen.getByRole("button", { name: "Fichiers locaux", pressed: true });
 		for (const name of ["Dans les dossiers analysés uniquement", "Masquer les archives", "Grouper par dépôt"]) {
 			screen.getByRole("checkbox", { name, checked: true });
 		}
@@ -126,6 +128,7 @@ it("restores the full view on a fresh page in French and can clear it without sc
 		await next.screen.findByText("3 results");
 		assert.equal(next.screen.getByRole("searchbox").value, "");
 		next.screen.getByRole("checkbox", { name: "Group by repository", checked: true });
+		assert.equal(next.screen.getByRole("combobox", { name: "Sort order" }).value, "name");
 	} finally {
 		await next.close();
 	}

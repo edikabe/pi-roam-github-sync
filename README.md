@@ -32,7 +32,9 @@ Select **In scanned folders only** to show repositories found locally, including
 
 ## Reading the dashboard
 
-**Needs review first** puts errors and diverged branches at the top. **Name A–Z** restores alphabetical order. Each badge shows the highest-priority branch status or the matching branch when you filter by a specific status. Local file changes are shown separately. Use the chevron on an individual result to see its local path, branches and commit dates.
+Results start in **Name A–Z** order unless you have a saved sort. Click **Repository**, **Status** or **Local files** to sort; click again to reverse. **Status** puts the most urgent issue first. **Local files** counts modified and untracked files, most first; unknown counts stay last. Groups use the highest priority and the sum of files across visible clones. The sort menu offers all six orders, even on narrow screens. **Reset view** restores A–Z.
+
+Each badge shows the highest-priority branch status or the matching branch when you filter by a specific status. Local file changes are shown separately. Use the chevron on an individual result to see its local path, branches and commit dates.
 
 **Group by repository** is on by default. Each GitHub repository with multiple visible clones has one row showing how many need review and how many have local changes. **Show branches** opens a single panel with each clone’s path, local file changes and inspected branches (active, `main` and `master` when present), including status, commit differences and dates. **Hide branches** closes it. Neither action runs a scan.
 

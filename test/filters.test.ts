@@ -8,6 +8,14 @@ it("groups by default without overwriting a saved flat view", () => {
 	assert.equal(applicable({ ...defaults, grouped: false }, ["/a"]).grouped, false);
 });
 
+it("defaults to A–Z and preserves legacy priority sorting and new column choices", () => {
+	assert.equal(defaults.order, "name");
+	for (const order of ["name", "priority", "nameDesc", "priorityReverse", "filesAsc", "filesDesc"]) {
+		assert.equal(applicable({ ...defaults, order }, []).order, order);
+	}
+	assert.equal(applicable({ ...defaults, order: "bogus" }, []).order, "name");
+});
+
 it("validates stored controls and rejects missing fields, wrong types and unexpected data", () => {
 	assert.equal(checkValue(ViewSchema, defaults), undefined);
 	for (const value of [null, {}, { ...defaults, grouped: "true" }, { ...defaults, rows: [] }]) {

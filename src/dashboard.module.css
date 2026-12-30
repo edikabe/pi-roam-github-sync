@@ -123,6 +123,7 @@
 	margin: 10px 0 6px;
 }
 .listBar select {
+	max-width: 100%;
 	color: var(--main);
 	background: transparent;
 	border-color: transparent;
@@ -147,8 +148,29 @@
 	font-weight: 550;
 }
 .head {
+	border: 0;
+	margin: 0;
+	min-inline-size: 0;
 	background: var(--soft);
-	padding-block: 8px;
+	padding-block: 2px;
+}
+.head button {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	justify-self: start;
+	font: inherit;
+	text-align: start;
+	padding: 7px 4px;
+	margin-inline-start: -4px;
+	border: 0;
+	background: transparent;
+}
+.head button[aria-pressed="true"] {
+	color: var(--main);
+}
+.head :where(button[aria-pressed="true"]) span {
+	color: var(--semantic-color-text-link);
 }
 .item {
 	border-top: 1px solid var(--line);
@@ -366,7 +388,7 @@
 		column-gap: 6px;
 		padding-inline: 10px;
 	}
-	.head span:nth-child(3),
+	.head button:nth-child(3),
 	.row > .files[data-dirty="false"] {
 		display: none;
 	}

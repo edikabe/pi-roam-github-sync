@@ -32,7 +32,9 @@ Coche **Dans les dossiers analysés uniquement** pour ne voir que les dépôts t
 
 ## Interpréter le relevé
 
-Le tri **À vérifier en premier** place les erreurs et les divergences en tête. **Nom A–Z** rétablit l’ordre alphabétique. Le badge résume l’écart prioritaire entre branches ou, si tu filtres sur un état précis, la branche qui correspond au filtre. Les changements de fichiers sont indiqués séparément. Sur un résultat individuel, le chevron affiche le chemin local, le détail par branche et les dates.
+Le tri par défaut est **Nom A–Z**, sauf si un autre tri est mémorisé. Clique sur **Dépôt**, **État** ou **Fichiers locaux** pour trier, puis clique à nouveau pour inverser le sens. **État** affiche les problèmes les plus urgents en premier. **Fichiers locaux** additionne les fichiers modifiés et non suivis, du plus grand nombre au plus petit ; les valeurs inconnues restent en fin de liste. Pour un groupe, le tri utilise la priorité la plus élevée ou la somme des fichiers des clones visibles. Le menu de tri propose les six choix, même sur un petit écran. **Réinitialiser la vue** rétablit le tri A–Z.
+
+Le badge résume l’écart prioritaire entre branches ou, si tu filtres sur un état précis, la branche qui correspond au filtre. Les changements de fichiers sont indiqués séparément. Sur un résultat individuel, le chevron affiche le chemin local, le détail par branche et les dates.
 
 **Grouper par dépôt** est coché par défaut. Quand plusieurs clones d’un même dépôt GitHub sont visibles, une seule ligne indique combien sont à vérifier et combien ont des modifications locales. **Voir les branches** ouvre un panneau qui présente, pour chaque clone, le chemin, les fichiers modifiés et les branches analysées (branche active, `main` et `master` si présentes), avec leur état, les écarts de commits et les dates. **Masquer les branches** referme le panneau. Ces actions ne relancent pas l’analyse.
 

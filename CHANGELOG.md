@@ -8,6 +8,9 @@
 - **EN:** Restore filters, search text, sort order and grouping from browser storage for each person, panel and GitHub account. Reset the view without rescanning.
 - **FR :** Restauration des filtres, de la recherche, du tri et du regroupement depuis le navigateur, par personne, panneau et compte GitHub. Réinitialisation de la vue sans nouvelle analyse.
 
+- **EN:** Sort the results by repository name (A–Z by default), status priority or local file count in either direction, including grouped results.
+- **FR :** Tri des résultats par dépôt (A–Z par défaut), priorité de l’état ou nombre de fichiers locaux, dans les deux sens, y compris pour les groupes.
+
 ## [0.1.0] - 2026-12-29
 
 - **EN:** Read-only personal dashboard: clone matching, active branch and main/master comparison, local changes, filters and manual refresh.

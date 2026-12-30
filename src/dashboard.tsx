@@ -15,8 +15,9 @@ import styles from "./dashboard.module.css";
 import { cards, otherStates } from "./filters.ts";
 import { Folders } from "./folders.tsx";
 import { messages } from "./messages.ts";
-import { inRoot, inScannedFolders, matches, summary } from "./presentation.ts";
+import { inRoot, inScannedFolders, matches } from "./presentation.ts";
 import { RepositoryList } from "./repository-list.tsx";
+import { orders } from "./sorting.ts";
 import { useFilters } from "./use-filters.ts";
 
 export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
@@ -96,7 +97,7 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 }
 
 function Inventory({ panel, report }: { panel: string; report: Report }) {
-	const { t, locale } = useMessages(messages);
+	const { t } = useMessages(messages);
 	const { view, update, reset, unsaved } = useFilters(panel, report.login, report.roots);
 	const { query, filter, folder, visibility, hideArchived, scannedOnly, order, grouped } = view;
 	const rows = report.rows.filter(
@@ -110,10 +111,6 @@ function Inventory({ panel, report }: { panel: string; report: Report }) {
 			),
 	);
 	const shown = rows.filter((r) => matches(r, filter));
-	shown.sort((a, b) => {
-		const rank = order === "priority" ? summary(a).rank - summary(b).rank : 0;
-		return rank || a.name.localeCompare(b.name, locale);
-	});
 	return (
 		<>
 			{report.skipped > 0 && <div role="alert">{t("partial", report.skipped)}</div>}
@@ -200,11 +197,21 @@ function Inventory({ panel, report }: { panel: string; report: Report }) {
 					{t("groupByRepo")}
 				</label>
 				<select aria-label={t("order")} value={order} onChange={(e) => update({ order: e.target.value })}>
-					<option value="priority">{t("priority")}</option>
-					<option value="name">{t("alphabetical")}</option>
+					{orders.map((value) => (
+						<option key={value} value={value}>
+							{t(value)}
+						</option>
+					))}
 				</select>
 			</div>
-			<RepositoryList report={report} shown={shown} filter={filter} grouped={grouped} />
+			<RepositoryList
+				report={report}
+				shown={shown}
+				filter={filter}
+				grouped={grouped}
+				order={order}
+				onOrder={(order) => update({ order })}
+			/>
 		</>
 	);
 }
