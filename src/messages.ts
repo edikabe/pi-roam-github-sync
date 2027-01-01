@@ -11,12 +11,19 @@ const formats = {
 };
 
 const en = {
+	localView: "Local Git",
+	githubView: "GitHub account",
+	offlineHint: "Local Git · Compared with saved upstream refs, not the live server. No fetch.",
+	noUpstream: "No upstream",
+	lostUpstream: "Upstream ref missing",
+	localCount: (n: number) => `${formatNumber(n)} local ${n === 1 ? "repository" : "repositories"}`,
+
 	title: "Git Sync",
 	view: "Dashboard",
 	read: "Inspect repositories (Pi owner only)",
 	ownerOnly: "Only the Pi owner can inspect repositories.",
 	unavailable:
-		"Inventory unavailable. Check the scan folders, Git and gh auth status on the Pi machine, then try again.",
+		"Inventory unavailable. Check the scan folders, Git and (for GitHub only) gh auth status on the Pi machine, then try again.",
 	noRoot: "No local repository identified. Choose a trusted scan folder.",
 	personal: "Personal account · Read only",
 	folders: "Scan folders",
@@ -104,12 +111,19 @@ const en = {
 	...formats,
 };
 const fr = {
+	localView: "Git local",
+	githubView: "Compte GitHub",
+	offlineHint: "Git local · Comparaison avec les références enregistrées, pas avec le serveur en direct. Aucun fetch.",
+	noUpstream: "Aucune branche suivie",
+	lostUpstream: "Référence de suivi absente",
+	localCount: (n: number) => `${formatNumber(n)} ${n > 1 ? "dépôts locaux" : "dépôt local"}`,
+
 	title: "Git Sync",
 	view: "Tableau de bord",
 	read: "Consulter les dépôts (propriétaire de Pi uniquement)",
 	ownerOnly: "Accès réservé au propriétaire de Pi.",
 	unavailable:
-		"Inventaire indisponible. Vérifie les dossiers analysés, Git et gh auth status sur la machine Pi, puis réessaie.",
+		"Inventaire indisponible. Vérifie les dossiers analysés, Git et (pour GitHub uniquement) gh auth status sur la machine Pi, puis réessaie.",
 	noRoot: "Aucun dépôt local identifié. Choisis un dossier de confiance à analyser.",
 	personal: "Compte personnel · Lecture seule",
 	folders: "Dossiers analysés",

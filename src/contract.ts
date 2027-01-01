@@ -3,6 +3,8 @@ import { messages } from "./messages.ts";
 import { sync } from "./plugin.ts";
 
 export type State =
+	| "noUpstream"
+	| "lostUpstream"
 	| "sync"
 	| "ahead"
 	| "behind"
@@ -25,7 +27,7 @@ const Branch = obj({
 	behind: opt(int()),
 	date: opt(str()),
 });
-const Row = obj({
+const rowFields = {
 	name: str(),
 	private: opt(bool()),
 	archived: opt(bool()),
@@ -34,14 +36,23 @@ const Row = obj({
 	untracked: opt(int()),
 	branches: arr(Branch),
 	status: opt(str<State>()),
-});
+};
+const Row = obj(rowFields);
+const LocalRow = obj({ ...rowFields, group: opt(int()), noRemote: opt(bool()) });
 const fields = { login: str(), time: int(), total: int(), skipped: int(), rows: arr(Row) };
 const Previous = obj({ login: str(), root: str(), time: int(), total: int(), skipped: int(), rows: arr(Row) });
 export const Roots = arr(str({ min: 1, max: 4096 }), { max: 32 });
 const V3Snapshot = obj({ ...fields, roots: arr(str()) });
-export const Snapshot = obj({ ...fields, roots: arr(str()), focused: opt(bool()), limited: opt(bool()) });
+const V4Snapshot = obj({ ...fields, roots: arr(str()), focused: opt(bool()), limited: opt(bool()) });
+export const Snapshot = obj({
+	...fields,
+	rows: arr(LocalRow),
+	roots: arr(str()),
+	focused: opt(bool()),
+	limited: opt(bool()),
+});
 export type Line = Static<typeof Branch>;
-export type Repo = Static<typeof Row>;
+export type Repo = Static<typeof LocalRow>;
 export type Report = Static<typeof Snapshot>;
 export const Dashboard = sync.view("dashboard");
 export const CACHE_MS = 120_000;
@@ -65,6 +76,9 @@ const V3 = V2.evolve(
 	{ for: { setup: "people" }, atLeast: { setup: admin } },
 );
 
-export const Panel = V3.evolve((e) =>
-	e.args("inspect", obj({ force: opt(bool()), full: opt(bool()) })).result("inspect", Snapshot),
+const V4 = V3.evolve((e) =>
+	e.args("inspect", obj({ force: opt(bool()), full: opt(bool()) })).result("inspect", V4Snapshot),
+);
+export const Panel = V4.evolve((e) =>
+	e.args("inspect", obj({ force: opt(bool()), full: opt(bool()), local: opt(bool()) })).result("inspect", Snapshot),
 );

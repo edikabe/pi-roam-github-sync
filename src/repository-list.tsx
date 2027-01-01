@@ -37,7 +37,7 @@ export function RepositoryList({
 				<SortHeading order={order} onOrder={onOrder} />
 				{groups.map((rows) => {
 					const row = rows[0];
-					if (rows.length > 1) return <CloneGroup key={row.name} rows={rows} login={report.login} />;
+					if (rows.length > 1) return <CloneGroup key={row.group ?? row.name} rows={rows} login={report.login} />;
 					const root = report.roots.find((dir) => inRoot(row.path, dir));
 					const path =
 						!grouped && root && row.path?.startsWith(`${root}/`) ? row.path.slice(root.length + 1) : row.path;
@@ -128,6 +128,7 @@ function Identity({ row, login, path, children }: { row: Repo; login: string; pa
 			<div className={styles.meta}>
 				{children}
 				{row.private !== undefined && <span>{t(row.private ? "private" : "public")}</span>}
+				{row.noRemote && <span>{t("local")}</span>}
 				{row.archived && <span>{t("archived")}</span>}
 			</div>
 			{path && (

@@ -43,7 +43,7 @@ function previous(value: Report) {
 	const { roots, ...report } = v3(value);
 	return { ...report, root: roots.join(" · ") };
 }
-export function server(scan: (roots: string[], limited?: boolean) => Promise<Report>, now = Date.now) {
+export function server(scan: (roots: string[], limited?: boolean, local?: boolean) => Promise<Report>, now = Date.now) {
 	return defineFacet((host) => {
 		const inspect = inventoryCache(scan, now);
 		thingServer(host, Panel, {
@@ -57,6 +57,7 @@ export function server(scan: (roots: string[], limited?: boolean) => Promise<Rep
 				1: { methods: { inspect: { args: () => ({ force: true }), result: previous } } },
 				2: { methods: { inspect: { args: (args) => args, result: previous } } },
 				3: { methods: { inspect: { args: (args) => args, result: v3 } } },
+				4: { methods: { inspect: { args: (args) => args, result: (report) => report } } },
 			},
 			implement: ({ caller, self, thing, workspace }) => {
 				const initial = Initial.at(self, thing);
@@ -69,7 +70,7 @@ export function server(scan: (roots: string[], limited?: boolean) => Promise<Rep
 						throw forbidden(messages("ownerOnly"), { message: messages.message("ownerOnly") });
 				}
 				return {
-					inspect: async ({ force = false, full = false }, ctx) => {
+					inspect: async ({ force = false, full = false, local = false }, ctx) => {
 						await requireOwner(ctx);
 						try {
 							let roots = folders.value.value;
@@ -85,7 +86,11 @@ export function server(scan: (roots: string[], limited?: boolean) => Promise<Rep
 							const focused = original !== null;
 							const limited =
 								original !== null && roots.length <= 1 && roots[0] === original[0] ? !full : undefined;
-							return { ...(await inspect(roots, force, limited)), focused, limited };
+							return {
+								...(await inspect(roots, force, limited, local)),
+								focused,
+								limited: local ? undefined : limited,
+							};
 						} catch {
 							throw invalid("args", messages("unavailable"), { message: messages.message("unavailable") });
 						}

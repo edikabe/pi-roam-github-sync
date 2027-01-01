@@ -90,7 +90,8 @@ it("localizes the dashboard in place, filters clones and refreshes on demand", a
 		page.screen.getByRole("img", { name: "Active branch" });
 		page.screen.getByText("1 modified file");
 		page.screen.getByText(/could not read 1 folder\./);
-		page.screen.getByText("@demo · 12,345 GitHub repositories");
+		page.screen.getByText("@demo");
+assert.equal(page.screen.queryByText(/GitHub repositories/),null);
 		page.screen.getByText("on main");
 		assert.ok(!page.screen.queryByText("/repos/clone"));
 		await page.user.click(page.screen.getByRole("button", { name: "Details for example", expanded: false }));
@@ -116,7 +117,7 @@ it("localizes the dashboard in place, filters clones and refreshes on demand", a
 		page.screen.getByRole("img", { name: "Branche active" });
 		page.screen.getByText("1 fichier modifié");
 		page.screen.getByText(/1 dossier illisible\./);
-		page.screen.getByText("@demo · 12 345 dépôts GitHub");
+		page.screen.getByText("@demo");
 		page.screen.getByText(new Date(date).toLocaleDateString("fr", day));
 		page.screen.getByText("dev");
 		assert.equal(calls, 1);
@@ -128,7 +129,7 @@ it("localizes the dashboard in place, filters clones and refreshes on demand", a
 		await page.user.selectOptions(folders, "");
 		const states = page.screen.getByRole("combobox", { name: "État" });
 		await page.user.selectOptions(states, "unpublished");
-		page.screen.getByText("sur dev");
+		assert.equal(page.screen.queryByText("sur dev"), null);
 		await page.user.selectOptions(states, "");
 		await page.user.selectOptions(page.screen.getByRole("combobox", { name: "Ordre de tri" }), "name");
 		assert.equal(page.screen.getAllByRole("article")[0].getAttribute("aria-label"), "absent");
@@ -312,6 +313,78 @@ it("groups only visible clones, preserves their details and counts, and switches
 		screen.getByRole("button", { name: "1 Modifiés", pressed: true });
 		assert.equal(calls, 1);
 		assert.deepEqual(page.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("starts locally, keeps results on GitHub failure and isolates view settings across sources", async () => {
+	const pi = ids.workspace("pi"),
+		panel = ids.thing("offline", Panel);
+	const requests: boolean[] = [];
+	const page = await pageStandIns(
+		{
+			tree: {
+				workspace: pi,
+				kind: ids.kind("pi.things.pi"),
+				name: "Root",
+				things: [{ thing: panel, kind: Panel.name, name: "Git Sync", ticks: ["read"] }],
+			},
+			serve: [
+				standIn(Panel, () => ({
+					configure: async () => null,
+					inspect: async ({ local }) => {
+						requests.push(!!local);
+						if (!local && requests.length === 2)
+							throw invalid("args", messages("unavailable"), { message: messages.message("unavailable") });
+						return {
+							login: local ? "" : "demo",
+							roots: ["/repos"],
+							time: Date.now(),
+							total: 1,
+							skipped: 0,
+							focused: true,
+							rows: local
+								? [
+										{
+											name: "sample",
+											path: "/repos/sample",
+											noRemote: true,
+											branches: [{ name: "dev", active: true, state: "noUpstream" }],
+										},
+									]
+								: [{ name: "online", path: "/repos/online", private: false, branches: [] }],
+						};
+					},
+				})),
+			],
+			builtIns: ["things", "transcript", "mentions", "preferences"],
+			facets: [{ name: "edikabe.git-sync", facet: web }],
+			address: `/w/${pi}/t/${panel}?view=${Dashboard}`,
+		},
+		context,
+	);
+	try {
+		page.render(<Page />);
+		const { screen, user } = page;
+		await screen.findByRole("button", { name: "Local Git", pressed:true });
+		screen.getByText("sample");
+		assert.equal(screen.queryByRole("link"), null);
+		await user.click(screen.getByRole("checkbox", { name: "Group by repository", checked: true }));
+		page.behavior.setLanguage("fr");
+		await screen.findByRole("button", {name:"Git local",pressed:true});
+		screen.getByText(/Git local · Comparaison/);
+		assert.deepEqual(requests, [true]);
+		await user.click(screen.getByRole("button", { name: "Compte GitHub" }));
+		await screen.findByText(/Inventaire indisponible/);
+		screen.getByText("sample");
+		await user.click(screen.getByRole("button", { name: "Compte GitHub" }));
+		await screen.findByRole("link", { name: "online" });
+		screen.getByRole("checkbox", { name: "Grouper par dépôt", checked: true });
+		await user.click(screen.getByRole("button", { name: "Git local" }));
+		await screen.findByText("sample");
+		screen.getByRole("checkbox", { name: "Grouper par dépôt", checked: false });
+		assert.deepEqual(requests, [true, false, false, true]);
 	} finally {
 		await page.close(context);
 	}

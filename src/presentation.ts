@@ -3,6 +3,8 @@ import type { Repo, State } from "./contract.ts";
 // A clean active branch must not mask a problem on main/master. Ties keep the active branch first.
 const priority: Record<State, number> = {
 	error: 0,
+	noUpstream: 5,
+	lostUpstream: 2,
 	unmatched: 0,
 	diverged: 1,
 	unknown: 2,
@@ -30,8 +32,10 @@ export function matches(r: Repo, key: string): boolean {
 	switch (key) {
 		case "":
 			return true;
+		case "local":
+			return !!r.noRemote || r.status === "local";
 		case "clone":
-			return !!r.path && r.private !== undefined;
+			return !!r.path && (r.private !== undefined || r.noRemote !== undefined);
 		case "dirty":
 			return dirty(r);
 		case "sync":
@@ -62,10 +66,15 @@ export function inScannedFolders(row: Repo, roots: readonly string[]): boolean {
 	return !!row.path && row.status !== "error" && roots.some((root) => inRoot(row.path, root));
 }
 
-// A report covers one account. Only matched clones have a GitHub name; the rest
+// A report covers one account. Local group numbers identify equal origins; the rest
 // may just share a folder name. First occurrence preserves the current sort order.
 export function groupByRepository(rows: readonly Repo[]): Repo[][] {
-	return [...Map.groupBy(rows, (row) => (matches(row, "clone") ? row.name.toLowerCase() : row)).values()];
+	return [
+		...Map.groupBy(
+			rows,
+			(row) => row.group ?? (row.private !== undefined && row.path ? row.name.toLowerCase() : row),
+		).values(),
+	];
 }
 
 export function cloneCounts(rows: readonly Repo[]) {

@@ -14,9 +14,15 @@ Le tableau de bord suit la langue choisie dans Pi Roam ou, à défaut, celle de 
 
 ## Installation et utilisation
 
-1. Sur la machine Pi, installer Git récent (avec `--no-lazy-fetch`) et GitHub CLI (`gh api --paginate --slurp`). Vérifier `gh auth status` pour github.com et l’accès en lecture aux dépôts privés. Utiliser uniquement des dépôts de confiance dans les dossiers analysés : Git peut appliquer leurs filtres locaux.
+1. Sur la machine Pi, installer Git récent (avec `--no-lazy-fetch`) uniquement. Pour la vue facultative **Compte GitHub**, installer aussi GitHub CLI (`gh api --paginate --slurp`). Vérifier `gh auth status` pour github.com et l’accès en lecture aux dépôts privés. Utiliser uniquement des dépôts de confiance dans les dossiers analysés : Git peut appliquer leurs filtres locaux.
 2. Dans Pi Roam → Plugins → Ajouter un plugin, saisir `git:github.com/edikabe/pi-roam-github-sync`. Pour le développement, utiliser le dossier local à la place. Ne pas installer les deux sources. Demander « Crée un panneau Git Sync ». Seul un propriétaire humain de Pi disposant des droits du panneau peut interroger le compte. La création repère la racine Git sans interroger GitHub.
 3. Ouvrir le panneau, cliquer sur un compteur ou filtrer par état, visibilité, nom, chemin ou branche. Changer d’onglet dans le même volet conserve la recherche et les filtres. Le dernier relevé réussi est réutilisé en mémoire pendant deux minutes, même entre fenêtres. Passé ce délai, le retour sur le panneau relance la vérification. **Actualiser** ignore le cache, par exemple après un changement de compte `gh`. Pas de tâche en arrière-plan.
+
+## Git local ou compte GitHub
+
+Le panneau démarre en **Git local** sans appeler `gh`. Il compte les copies locales, y compris les dépôts sans remote. La branche active, `main` et `master` sont comparées à leurs références de suivi **enregistrées localement**. Ces références peuvent dater : **Actualiser** ne lance jamais de fetch. Le panneau distingue l’absence de suivi, une référence de suivi absente, une HEAD détachée et une branche sans commit d’une branche synchronisée.
+
+Le regroupement utilise `origin` ou le seul remote configuré, avec des URL GitHub équivalentes ou des URL réseau reconnues identiques. Un nom de dossier commun ne suffit pas. La vue locale se limite aux dossiers analysés ; les filtres d’archives et de visibilité nécessitent GitHub. Choisis **Compte GitHub** pour les informations en direct et **Git local** pour revenir. Chaque vue garde ses filtres. En cas d’échec de la connexion au compte, les résultats locaux restent visibles.
 
 ## Mémorisation de la vue
 
@@ -26,13 +32,13 @@ Git Sync conserve dans ce navigateur le texte de recherche, l’état, le dossie
 
 ## Dossiers analysés
 
-Un panneau créé dans `~/code/repos/pi-roam-plugins/craft` ou un de ses sous-dossiers analyse uniquement la racine de `craft`. **Dans les dossiers analysés uniquement** est coché. Le panneau recherche un seul dépôt sur le compte GitHub personnel : priorité au remote `origin` de ce compte, puis à un autre remote du compte. Sans remote, il essaie le nom exact du dossier. Un remote externe ne déclenche pas de recherche par nom. Sans correspondance, le dépôt reste visible localement. Si aucun dépôt local unique n’est identifiable, choisis un dossier : aucune analyse globale ne démarre automatiquement.
+Un panneau créé dans `~/code/repos/pi-roam-plugins/craft` ou un de ses sous-dossiers analyse uniquement la racine de `craft`. **Dans les dossiers analysés uniquement** est coché. En mode GitHub, le panneau recherche un seul dépôt sur le compte GitHub personnel : priorité au remote `origin` de ce compte, puis à un autre remote du compte. Sans remote, il essaie le nom exact du dossier. Un remote externe ne déclenche pas de recherche par nom. Sans correspondance, le dépôt reste visible localement. Si aucun dépôt local unique n’est identifiable, choisis un dossier : aucune analyse globale ne démarre automatiquement.
 
 Les panneaux existants conservent leurs réglages. Sans réglage explicite, un ancien panneau analyse `~/code/repos` et les dépôts placés directement dans le dossier personnel nommés `dotfiles` ou `.dotfiles`, y compris les variantes comme `dotfiles-common` (suffixe séparé par `-`, `_` ou `.`). Seuls ces noms sont vérifiés pour la présence d’un fichier ou dossier `.git` : pas de parcours récursif de tout le dossier personnel.
 
 En tant que propriétaire de Pi, ouvre **Dossiers analysés** et saisis un dossier de confiance par ligne (32 maximum, chemins absolus ou `~/…`). **Enregistrer et analyser** remplace la liste automatique pour ce panneau. **Par défaut** rétablit le dossier initial ou la détection des anciens panneaux. Le panneau enregistre seulement les réglages des dossiers, jamais l’inventaire. Aucun fichier n’est déplacé ni supprimé. Le dossier personnel et ses parents sont refusés. Une racine explicite peut être cachée. Les alias et les dossiers imbriqués ne créent pas de doublons ; les clones distincts restent séparés. Utilise **Tous les dossiers** pour filtrer par emplacement.
 
-Coche **Dans les dossiers analysés uniquement** pour ne voir que les dépôts trouvés sur la machine, y compris ceux sans remote ou absents de la liste GitHub. Sur un nouveau panneau gardant son dossier initial, décoche la case pour demander l’inventaire complet du compte. La recocher relance la recherche ciblée. Dans les anciens panneaux ou avec une liste personnalisée différente, le filtre agit sur l’inventaire complet déjà chargé.
+En mode GitHub, coche **Dans les dossiers analysés uniquement** pour ne voir que les dépôts trouvés sur la machine, y compris ceux sans remote ou absents de la liste GitHub. Sur un nouveau panneau gardant son dossier initial, décoche la case pour demander l’inventaire complet du compte. La recocher relance la recherche ciblée. Dans les anciens panneaux ou avec une liste personnalisée différente, le filtre agit sur l’inventaire complet déjà chargé.
 
 **Non détecté** signifie qu’aucun clone n’a été trouvé dans les emplacements analysés. **Absent de la liste GitHub** indique qu’un remote local vise le compte connecté mais que le dépôt ne figure pas dans son inventaire. Vérifie les renommages et les autorisations avant de conclure à une suppression.
 
@@ -46,7 +52,7 @@ Le badge résume l’écart prioritaire entre branches ou, si tu filtres sur un 
 
 Les filtres s’appliquent avant le regroupement et les compteurs restent individuels. Les dossiers homonymes sans correspondance GitHub restent séparés. Décoche la case pour retrouver la liste à plat. Ce choix est mémorisé ; **Réinitialiser la vue** réactive le regroupement.
 
-- L’en-tête compte les dépôts GitHub interrogés dans le périmètre choisi, y compris forks et archives accessibles à `gh`. Les cartes comptent les lignes : un même dépôt peut avoir plusieurs clones. Les cartes se recoupent : des fichiers en cours de modification ne changent pas la synchronisation des commits.
+- En mode GitHub, l’en-tête compte les dépôts GitHub interrogés dans le périmètre choisi, y compris forks et archives accessibles à `gh`. Les cartes comptent les lignes : un même dépôt peut avoir plusieurs clones. Les cartes se recoupent : des fichiers en cours de modification ne changent pas la synchronisation des commits.
 - Dans l’inventaire complet, rapprochement par URL de remote SSH ou HTTPS, pas par nom de dossier. Un clone par chemin et par dépôt personnel associé. Les autres propriétaires ne sont pas interrogés. **Hors compte** inclut les URL non reconnues.
 - Comparaison par nom de branche : active (●), `main` et `master` si présentes. ↑ commits locaux en avance ; ↓ commits distants en avance. La date est celle du dernier commit local, ou distant si la branche locale est absente. Pour un dépôt non détecté, la branche par défaut est affichée.
 - Les références GitHub sont lues en direct. Si les deux commits ne sont pas disponibles localement ou si le clone est superficiel, l’API Compare de GitHub est interrogée avec les deux identifiants de commit. Si l’écart reste inconnu (ex. historique divergent non publié), **Écart indéterminé** remplace les chiffres. Aucun fetch, pull, push, clone ni stockage du jeton. L’inventaire n’est pas persisté.

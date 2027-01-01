@@ -31,7 +31,7 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 	const [report, setReport] = useState<Report>();
 	const read = held.can.read;
 	const setup = held.can.setup;
-	async function refresh(force: boolean, roots?: string[], full = false) {
+	async function refresh(force: boolean, roots?: string[], full = false, local = !report?.login) {
 		if (!read || (roots && !setup)) return false;
 		const result = await action.run(async (ctx) => {
 			try {
@@ -39,7 +39,7 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 					await setup.configure({ roots }, ctx);
 					setReport(undefined);
 				}
-				return await read.inspect({ force, full }, ctx);
+				return await read.inspect({ force, full, local }, ctx);
 			} catch (error) {
 				if (isChordError(error) && error.code === "forbidden") setReport(undefined);
 				setFailure(messageOf(error));
@@ -55,7 +55,7 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 		if (action.pending) return;
 		const age = report ? Date.now() - report.time : Infinity;
 		if (!action.error && age >= 0 && age < CACHE_MS) return;
-		refresh(false);
+		refresh(false, undefined, report?.limited === false);
 	});
 	const allowed = !!read;
 	useEffect(() => {
@@ -80,19 +80,35 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 		<div className={styles.dashboard} lang={locale}>
 			<div className={styles.toolbar}>
 				<div>
-					<strong>{report ? `@${report.login} · ${t("repositories", report.total)}` : t("title")}</strong>
+					<strong>
+						{report
+							? !report.login
+								? t("localCount", report.total)
+								: `@${report.login} · ${t("repositories", report.total)}`
+							: t("title")}
+					</strong>
 					<div className={styles.sub}>
-						{report ? `${t("locations", report.roots.length)} · ${t("snapshot", report.time)}` : t("personal")}
+						{report ? `${t("locations", report.roots.length)} · ${t("snapshot", report.time)}` : t("localView")}
 					</div>
 				</div>
-				<button
-					type="button"
-					disabled={action.pending}
-					onClick={() => refresh(true, undefined, report?.limited === false)}
-				>
-					{action.pending ? t("checking") : `↻ ${t("refresh")}`}
-				</button>
+				<div className={styles.meta}>
+					<button
+						type="button"
+						disabled={action.pending}
+						onClick={() => refresh(false, undefined, false, !!report?.login)}
+					>
+						{report?.login ? t("localView") : t("githubView")}
+					</button>
+					<button
+						type="button"
+						disabled={action.pending}
+						onClick={() => refresh(true, undefined, report?.limited === false)}
+					>
+						{action.pending ? t("checking") : `↻ ${t("refresh")}`}
+					</button>
+				</div>
 			</div>
+			{report && !report.login && <p className={styles.sub}>{t("offlineHint")}</p>}
 			{setup && report && (
 				<Folders roots={report.roots} busy={action.pending} onSave={(roots) => refresh(true, roots)} />
 			)}
@@ -125,7 +141,8 @@ function Inventory({
 	changeScope: (full: boolean) => Promise<boolean>;
 }) {
 	const { t } = useMessages(messages);
-	const controls = useFilters(panel, report.login, report.roots, report.focused);
+	const offline = !report.login;
+	const controls = useFilters(panel, report.login, report.roots, offline || report.focused);
 	const { view, update } = controls;
 	const { query, filter, folder, visibility, hideArchived, scannedOnly, order, grouped } = view;
 	// Only the account-specific preference can widen a targeted first read.
@@ -154,20 +171,22 @@ function Inventory({
 			{report.focused && !report.roots.length && <output>{t("noRoot")}</output>}
 			{report.skipped > 0 && <div role="alert">{t("partial", report.skipped)}</div>}
 			<div className={styles.cards}>
-				{cards.map(([key, title]) => (
-					<button
-						type="button"
-						key={key}
-						data-filter={key}
-						disabled={scannedOnly && key === "cloud"}
-						aria-pressed={key === filter}
-						onClick={() => update({ filter: key === filter ? "" : key })}
-					>
-						<strong>{t("count", rows.filter((r) => matches(r, key)).length)}</strong> {t(title)}
-					</button>
-				))}
+				{cards
+					.filter(([key]) => !offline || key !== "cloud")
+					.map(([key, title]) => (
+						<button
+							type="button"
+							key={key}
+							data-filter={key}
+							disabled={scannedOnly && key === "cloud"}
+							aria-pressed={key === filter}
+							onClick={() => update({ filter: key === filter ? "" : key })}
+						>
+							<strong>{t("count", rows.filter((r) => matches(r, key)).length)}</strong> {t(title)}
+						</button>
+					))}
 			</div>
-			<ViewControls roots={report.roots} count={shown.length} controls={controls} />
+			<ViewControls offline={offline} roots={report.roots} count={shown.length} controls={controls} />
 			<RepositoryList
 				report={report}
 				shown={shown}

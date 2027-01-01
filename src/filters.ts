@@ -11,6 +11,8 @@ export const cards = [
 	["local", "local"],
 ] as const;
 export const otherStates = [
+	"noUpstream",
+	"lostUpstream",
 	"ahead",
 	"behind",
 	"diverged",

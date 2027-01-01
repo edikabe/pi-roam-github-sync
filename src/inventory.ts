@@ -1,12 +1,13 @@
 import { basename } from "node:path";
 import type { Line, Repo, Report, State } from "./contract.ts";
 import { activeLogin, type Catalog, catalog, compare, personalRepository, type Remote, tip } from "./github.ts";
-import { type Clone, distance, inspectLocal } from "./local.ts";
+import { type Clone, direction, distance, inspectLocal } from "./local.ts";
 
+import { localRow } from "./offline.ts";
 import { discoverRoots, repositoryRoot } from "./roots.ts";
-export function direction(ahead: number, behind: number): State {
-	return ahead ? (behind ? "diverged" : "ahead") : behind ? "behind" : "sync";
-}
+
+export { direction } from "./local.ts";
+
 async function branch(login: string, repo: Remote, clone: Clone, name: string): Promise<Line> {
 	const active = name === clone.active;
 	const head = clone.heads.get(name);
@@ -85,7 +86,7 @@ export async function focusedCatalog(
 	return { login, repos: [repo] };
 }
 // undefined: legacy or custom folder discovery. Both focused views keep the exact local checkout.
-export async function inventory(roots: string[] = [], limited?: boolean): Promise<Report> {
+export async function inventory(roots: string[] = [], limited?: boolean, offline = false): Promise<Report> {
 	const local =
 		limited !== undefined
 			? {
@@ -98,17 +99,33 @@ export async function inventory(roots: string[] = [], limited?: boolean): Promis
 			: await discoverRoots(roots);
 	const errors: Repo[] = local.failed.map((path) => ({ path, name: basename(path), status: "error", branches: [] }));
 	const clones: Clone[] = [];
+	const identities = new Map<string, number>();
+	const rowsOffline: Repo[] = [];
 	const remaining = local.paths.values();
 	async function worker() {
 		for (const path of remaining) {
 			try {
-				clones.push(await inspectLocal(path));
+				const clone = await inspectLocal(path);
+				if (offline) rowsOffline.push(await localRow(clone, identities));
+				else clones.push(clone);
 			} catch {
 				errors.push({ path, name: basename(path), status: "error", branches: [] });
 			}
 		}
 	}
 	await Promise.all(Array.from({ length: 4 }, worker));
+	if (offline) {
+		const rows = [...rowsOffline, ...errors];
+		rows.sort((a, b) => a.path?.localeCompare(b.path ?? "") ?? 0);
+		return {
+			login: "",
+			roots: local.roots,
+			time: Date.now(),
+			total: rowsOffline.length,
+			skipped: local.skipped + errors.length,
+			rows,
+		};
+	}
 	const account = limited ? await focusedCatalog(clones[0], await activeLogin()) : await catalog();
 	const match = account.repos[0];
 	if (limited && match)
