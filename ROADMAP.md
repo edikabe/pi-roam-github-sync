@@ -32,6 +32,7 @@
 ## In progress — 0.3.0
 
 - [x] Scope new panels to their working repository, query only its personal GitHub match and enable the scanned-only filter.
+- [x] Resolve direct project panels from local project defaults and retry empty trial panels.
 - [ ] Manual validation of repository defaults and switching back to account view.
 
 ## Unscheduled ideas

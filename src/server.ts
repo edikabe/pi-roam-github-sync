@@ -1,7 +1,19 @@
-import { callerKeyOf, defineFacet, forbidden, invalid, nul, union } from "@earendil-works/pi-roam/v1";
+import {
+	type Ctx,
+	callerKeyOf,
+	defineFacet,
+	forbidden,
+	invalid,
+	nul,
+	type PiRoamPrincipal,
+	union,
+	type WorkspaceId,
+} from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
-import { OneThing, OwnerAccess, thingServer } from "@earendil-works/pi-roam/v1/server";
+import { OneThing, OwnerAccess, thingServer, WorkspaceKindOf } from "@earendil-works/pi-roam/v1/server";
 import { foldersNow, PlaceFoldersOf } from "@earendil-works/pi-roam/v1/server/files";
+import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { inventoryCache } from "./cache.ts";
 import { Panel, type Report, Roots } from "./contract.ts";
 import { inventory } from "./inventory.ts";
@@ -12,6 +24,18 @@ import { repositoryRoot, validateRoots } from "./roots.ts";
 const Folders = sync.thingValue(Panel, "roots", { version: 1, schema: Roots, empty: [] });
 // null identifies a pre-existing panel; [] means a new panel without a unique local repository.
 const Initial = sync.thingValue(Panel, "initial", { version: 1, schema: union([Roots, nul()]), empty: null });
+// Sessions expose live working folders. Projects store theirs in fixed session defaults.
+async function panelRoot(workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) {
+	const machine = (await ctx.get(OneThing, { kind: ThisDevice.name })).thing.value;
+	if (!machine) return;
+	if ((await ctx.get(WorkspaceKindOf, { workspace })).kind.value === Project.name) {
+		const { location } = await nearestDefaults(workspace, ctx);
+		if (location?.kind !== "folder" || location.location.machine !== machine) return;
+		return repositoryRoot(location.location.folder);
+	}
+	const paths = await foldersNow(await ctx.get(PlaceFoldersOf, { workspace, machine: machine as MachineId }), ctx);
+	return paths.length === 1 ? repositoryRoot(paths[0]) : undefined;
+}
 function v3({ focused: _focused, limited: _limited, ...report }: Report) {
 	return report;
 }
@@ -25,11 +49,7 @@ export function server(scan: (roots: string[], limited?: boolean) => Promise<Rep
 		thingServer(host, Panel, {
 			values: [Folders, Initial],
 			making: async ({ workspace, thing }, ctx) => {
-				const machine = (await ctx.get(OneThing, { kind: ThisDevice.name })).thing.value;
-				const paths = machine
-					? await foldersNow(await ctx.get(PlaceFoldersOf, { workspace, machine: machine as MachineId }), ctx)
-					: [];
-				const root = paths.length === 1 ? await repositoryRoot(paths[0]) : undefined;
+				const root = await panelRoot(workspace, ctx);
 				await Initial.start(thing, root ? [root] : [], ctx);
 				if (root) await Folders.start(thing, [root], ctx);
 			},
@@ -38,7 +58,7 @@ export function server(scan: (roots: string[], limited?: boolean) => Promise<Rep
 				2: { methods: { inspect: { args: (args) => args, result: previous } } },
 				3: { methods: { inspect: { args: (args) => args, result: v3 } } },
 			},
-			implement: ({ caller, self, thing }) => {
+			implement: ({ caller, self, thing, workspace }) => {
 				const initial = Initial.at(self, thing);
 				const folders = Folders.at(self, thing);
 				async function requireOwner(ctx: Parameters<typeof folders.update>[1]) {
@@ -52,10 +72,19 @@ export function server(scan: (roots: string[], limited?: boolean) => Promise<Rep
 					inspect: async ({ force = false, full = false }, ctx) => {
 						await requireOwner(ctx);
 						try {
-							const roots = folders.value.value;
-							const original = initial.value.value;
+							let roots = folders.value.value;
+							let original = initial.value.value;
+							// Recover empty panels from the first trial, never replace custom or legacy settings.
+							if (original?.length === 0 && roots.length === 0) {
+								const root = await panelRoot(workspace, ctx);
+								if (root) {
+									original = [root];
+									roots = original;
+								}
+							}
 							const focused = original !== null;
-							const limited = focused && roots.length <= 1 && roots[0] === original[0] ? !full : undefined;
+							const limited =
+								original !== null && roots.length <= 1 && roots[0] === original[0] ? !full : undefined;
 							return { ...(await inspect(roots, force, limited)), focused, limited };
 						} catch {
 							throw invalid("args", messages("unavailable"), { message: messages.message("unavailable") });
