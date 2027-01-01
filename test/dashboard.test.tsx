@@ -404,3 +404,110 @@ it("starts locally, keeps results on GitHub failure and isolates view settings a
 		await page.close(context);
 	}
 });
+
+it("shows gated Switchboard requests on summaries and localizes worktrees without a refresh", async () => {
+	const pi = ids.workspace("pi"),
+		panel = ids.thing("trees", Panel);
+	let calls = 0;
+	const sha = "abcde123456789";
+	const page = await pageStandIns(
+		{
+			tree: {
+				workspace: pi,
+				kind: ids.kind("pi.things.pi"),
+				name: "Root",
+				things: [{ thing: panel, kind: Panel.name, name: "Git Sync", ticks: ["read"] }],
+			},
+			serve: [
+				standIn(Panel, () => ({
+					configure: async () => null,
+					inspect: async () => {
+						calls++;
+						return {
+							login: "demo",
+							total: 2,
+							roots: ["/repos"],
+							time: Date.now(),
+							skipped: 0,
+							rows: [
+								{ name: "project", group: 0, path: "/repos/first", branches: [] },
+								{
+									name: "project",
+									group: 0,
+									path: "/repos/second",
+									branches: [],
+									plugin: "edikabe.test",
+									boardMissing: true,
+									worktrees: [
+										{ path: "/repos/second", main: true, branch: "integration", modified: 0, sha },
+										{ path: "/repos/dev", main: false, branch: "feat/ui", modified: 1, untracked: 2 },
+										{ path: "/repos/release", main: false, branch: "main" },
+										{ path: "/repos/detached", main: false, sha: "1234" },
+									],
+								},
+								{ name: "other", path: "/repos/other", branches: [], plugin: "edikabe.other" },
+							],
+						};
+					},
+				})),
+			],
+			builtIns: ["things", "transcript", "mentions", "preferences"],
+			facets: [{ name: "edikabe.git-sync", facet: web }],
+			address: `/w/${pi}/t/${panel}?view=${Dashboard}`,
+		},
+		context,
+	);
+	try {
+		page.render(<Page />);
+		const { screen, user } = page;
+		const show = await screen.findByRole("button", { name: "Show branches · project", expanded: false });
+		const unavailable = () =>
+			screen.getByRole("button", {
+				name: /Open in Switchboard/,
+				description: "Switchboard is not enabled on this Pi.",
+			});
+		assert.ok(unavailable().hasAttribute("disabled"));
+		assert.ok(
+			screen
+				.getByRole("button", { name: /Open in Switchboard/, description: "The Switchboard card is unavailable." })
+				.hasAttribute("disabled"),
+		);
+		await user.click(unavailable());
+		assert.equal(show.getAttribute("aria-expanded"), "false");
+		assert.equal(screen.queryByText("Worktrees"), null);
+		await user.click(show);
+		const trees = within(screen.getByRole("region", { name: "Worktrees" }));
+		for (const label of [
+			"TEST",
+			"PROD",
+			"DEV",
+			"Main worktree",
+			"feat/ui",
+			"/repos/dev",
+			"Detached HEAD",
+			"1 modified file",
+			"2 untracked files",
+			"No changes",
+		])
+			trees.getByText(label);
+		assert.equal(trees.getByTitle(sha).textContent, sha.slice(0, 8));
+		page.behavior.setLanguage("fr");
+		await screen.findByRole("region", { name: "Arbres de travail" });
+		trees.getByText("HEAD détachée");
+		trees.getByText("2 fichiers non suivis");
+		await user.click(screen.getByRole("checkbox", { name: "Grouper par dépôt" }));
+		assert.ok(
+			screen
+				.getByRole("button", {
+					name: /Ouvrir dans Switchboard/,
+					description: "Switchboard n’est pas activé sur ce Pi.",
+				})
+				.hasAttribute("disabled"),
+		);
+		assert.equal(screen.queryByText("Arbres de travail"), null);
+		assert.equal(calls, 1);
+		assert.deepEqual(page.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
