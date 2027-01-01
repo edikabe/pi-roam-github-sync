@@ -1,6 +1,6 @@
 {
-	"name": "@edikabe/pi-roam-github-sync",
-	"version": "0.2.0",
+	"name": "@edikabe/git-sync",
+	"version": "0.4.0",
 	"type": "module",
 	"exports": {
 		"./contract": "./src/contract.ts"
@@ -29,7 +29,7 @@
 	"author": "Edikabe",
 	"private": true,
 	"repository": "github:edikabe/pi-roam-github-sync",
-	"description": "Compare personal GitHub repositories with clones across multiple local folders, including dotfiles, in a read-only dashboard.",
+	"description": "Inspect local Git repositories, branches and worktrees offline in a read-only dashboard. Connect a GitHub account optionally.",
 	"keywords": [
 		"pi-roam-plugin"
 	]

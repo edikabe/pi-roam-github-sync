@@ -16,10 +16,12 @@ function Choice(props: ComponentProps<"select">) {
 }
 
 export function ViewControls({
+	offline,
 	roots,
 	count,
 	controls,
 }: {
+	offline?: boolean;
 	roots: readonly string[];
 	count: number;
 	controls: ReturnType<typeof useFilters>;
@@ -53,16 +55,24 @@ export function ViewControls({
 				</div>
 				<Choice aria-label={t("state")} value={filter} onChange={(e) => update({ filter: e.target.value })}>
 					<option value="">{t("allStates")}</option>
-					{cards.map(([key, title]) => (
-						<option key={key} value={key} disabled={scannedOnly && key === "cloud"}>
-							{t(title)}
-						</option>
-					))}
-					{otherStates.map((key) => (
-						<option key={key} value={key}>
-							{t(key)}
-						</option>
-					))}
+					{cards
+						.filter(([key]) => !offline || key !== "cloud")
+						.map(([key, title]) => (
+							<option key={key} value={key} disabled={scannedOnly && key === "cloud"}>
+								{t(title)}
+							</option>
+						))}
+					{otherStates
+						.filter((key) =>
+							offline
+								? !["external", "unmatched", "missing", "unpublished"].includes(key)
+								: !["noUpstream", "lostUpstream"].includes(key),
+						)
+						.map((key) => (
+							<option key={key} value={key}>
+								{t(key)}
+							</option>
+						))}
 				</Choice>
 				{roots.length > 1 && (
 					<Choice
@@ -80,6 +90,7 @@ export function ViewControls({
 					</Choice>
 				)}
 				<Choice
+					disabled={offline}
 					aria-label={t("visibility")}
 					value={visibility}
 					onChange={(e) => update({ visibility: e.target.value })}
@@ -110,6 +121,7 @@ export function ViewControls({
 					<label>
 						<input
 							type="checkbox"
+							disabled={offline}
 							checked={scannedOnly}
 							onChange={(e) => update({ scannedOnly: e.target.checked })}
 						/>
@@ -118,6 +130,7 @@ export function ViewControls({
 					<label>
 						<input
 							type="checkbox"
+							disabled={offline}
 							checked={hideArchived}
 							onChange={(e) => update({ hideArchived: e.target.checked })}
 						/>

@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import type { State } from "./contract.ts";
 
 export async function git(path: string, ...args: string[]) {
 	const { stdout } = await promisify(execFile)(
@@ -72,8 +73,8 @@ export function parseStatus(raw: string) {
 	if (!active) throw Error("Missing HEAD");
 	return { active, modified, untracked, unborn };
 }
-export async function inspectLocal(path: string) {
-	const status = parseStatus(
+export async function readStatus(path: string) {
+	return parseStatus(
 		await git(
 			path,
 			"status",
@@ -85,21 +86,35 @@ export async function inspectLocal(path: string) {
 			"-z",
 		),
 	);
+}
+export async function inspectLocal(path: string) {
+	const status = await readStatus(path);
 	const remotes = (await git(path, "remote")).split("\n").filter(Boolean);
 	const urls = [];
-	for (const remote of remotes) urls.push(githubName(await git(path, "remote", "get-url", "--", remote)));
-	const heads = new Map<string, { sha: string; date: string }>();
+	let identity: string | undefined;
+	remotes.sort((a, b) => Number(b === "origin") - Number(a === "origin"));
+	for (const remote of remotes) {
+		const url = (await git(path, "remote", "get-url", "--", remote)).trim();
+		const github = githubName(url);
+		urls.push(github);
+		// Only compare unambiguous endpoints. Never put remote URLs in reports.
+		if (remote === "origin" || remotes.length === 1) {
+			if (github) identity = `github:${github.owner}/${github.name}`;
+			else if (/^(?:https?|ssh|git):\/\/|^[^/:\s]+@[^/:\s]+:/.test(url)) identity = `url:${url}`;
+		}
+	}
+	const heads = new Map<string, { sha: string; date: string; upstream?: string }>();
 	const refs = await git(
 		path,
 		"for-each-ref",
-		"--format=%(refname:lstrip=2)%09%(objectname)%09%(committerdate:iso-strict)",
+		"--format=%(refname:lstrip=2)%09%(objectname)%09%(committerdate:iso-strict)%09%(upstream)",
 		"refs/heads/",
 	);
 	for (const line of refs.trim().split("\n")) {
-		const [name, sha, date] = line.split("\t");
-		if (name) heads.set(name, { sha, date });
+		const [name, sha, date, upstream] = line.split("\t");
+		if (name) heads.set(name, { sha, date, upstream });
 	}
-	return { path, ...status, urls, heads };
+	return { path, ...status, urls, heads, ...(identity ? { identity } : {}) };
 }
 export type Clone = Awaited<ReturnType<typeof inspectLocal>>;
 export async function distance(path: string, local: string, remote: string) {
@@ -108,4 +123,8 @@ export async function distance(path: string, local: string, remote: string) {
 	const [ahead, behind] = counts.trim().split(/\s+/).map(Number);
 	if (!Number.isInteger(ahead) || !Number.isInteger(behind)) throw Error("Invalid counts");
 	return { ahead, behind };
+}
+
+export function direction(ahead: number, behind: number): State {
+	return ahead ? (behind ? "diverged" : "ahead") : behind ? "behind" : "sync";
 }

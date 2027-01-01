@@ -15,14 +15,14 @@ it("lets an ordinary session create an empty panel without accessing the invento
 			fauxAssistantMessage(
 				[
 					fauxToolCall("codemode", {
-						code: "const {thing} = await tools.edikabe__github_sync__panel__make({}); return {visible:(await tools.pi__things__workspace__things({})).some(x=>x.thing===thing)}",
+						code: "const {thing} = await tools.edikabe__git_sync__panel__make({}); return {visible:(await tools.pi__things__workspace__things({})).some(x=>x.thing===thing)}",
 					}),
 				],
 				{ stopReason: "toolUse" },
 			),
 			fauxAssistantMessage([fauxText("Done.")]),
 		]);
-		assert.equal((await h.ask("Create GitHub Sync", context)).status, "done");
+		assert.equal((await h.ask("Create Git Sync", context)).status, "done");
 		assert.match(h.results()[0].text, /"visible":\s*true/);
 	} finally {
 		await h.close(context);

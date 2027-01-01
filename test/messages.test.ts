@@ -12,6 +12,12 @@ it("renders the same server messages for English and French readers without fall
 		);
 	const en = translate("en");
 	const fr = translate("fr");
+	assert.match(en("switchRequest", "edikabe.craft"), /edikabe.craft.*Do not switch/);
+	assert.match(fr("switchRequest", "edikabe.craft"), /edikabe.craft.*Ne bascule/);
+	assert.match(en("followHint"), /Use defaults/);
+	assert.match(fr("followHint"), /Par défaut/);
+	assert.equal(en("manual"), "Manual");
+	assert.equal(fr("manual"), "Manuel");
 	const denial = messages.message("ownerOnly");
 	const failure = messages.message("unavailable");
 	assert.equal(messages.in(undefined).render(denial), en.render(denial));
@@ -33,4 +39,18 @@ it("renders the same server messages for English and French readers without fall
 	assert.equal(fr("fileCount", 2), "2 fichiers");
 	assert.equal(en("untracked", 2), "2 untracked files");
 	assert.equal(fr("untracked", 2), "2 fichiers non suivis");
+});
+
+it("keeps English and French message keys, kinds and argument counts aligned", () => {
+	const [en, fr] = messages.translations;
+	assert.equal(en.locale, "en");
+	assert.equal(fr.locale, "fr");
+	const signatures = (catalog: typeof en) =>
+		Object.fromEntries(
+			Object.entries(catalog.messages).map(([key, value]) => [
+				key,
+				typeof value === "function" ? value.length : typeof value,
+			]),
+		);
+	assert.deepEqual(signatures(fr), signatures(en));
 });

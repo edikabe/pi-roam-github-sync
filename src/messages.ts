@@ -11,12 +11,46 @@ const formats = {
 };
 
 const en = {
-	title: "GitHub Sync",
+	switchMissing: "Switchboard is not enabled on this Pi.",
+	switchCardMissing: "The Switchboard card is unavailable.",
+	switchSession: "Open Git Sync in a session to send a request.",
+	switchSender: "You cannot send a request in this conversation.",
+	worktrees: "Worktrees",
+	branchesTab: "Branches",
+	currentTree: "Current",
+	lockedTree: "Locked",
+	staleTree: "Missing folder · review cleanup",
+	reviewTree:
+		"Check that the volume is mounted and the folder was not moved. Preview stale registrations from the main checkout. This does not remove any files or branches.",
+	notCompared: "Not compared",
+	toTree: (path: string) => `Show worktree ${path}`,
+	toBranch: (name: string) => `Show branch ${name}`,
+	primaryTree: "Main worktree",
+	commitSha: "Commit SHA",
+	manual: "Manual",
+	manualHint: "Saved folders apply to the whole panel. Choose Use defaults to follow each conversation separately.",
+	following: "Auto",
+	followHint:
+		"Following this session’s main conversation. Saving folders pins them for the whole panel. Use defaults to follow again.",
+	openSwitch: "Open in Switchboard",
+	askSwitch: "Send to this conversation",
+	sentSwitch: "Request sent",
+	switchRequest: (id: string) =>
+		`Show the Switchboard card for ${id} with edikabe__switchboard__tools__show. Do not switch versions or change anything.`,
+	localView: "Local Git",
+	githubView: "GitHub account",
+	offlineHint: "Local Git · Compared with saved upstream refs, not the live server. No fetch.",
+	noUpstream: "No upstream",
+	lostUpstream: "Upstream ref missing",
+	localCount: (n: number) => `${formatNumber(n)} local ${n === 1 ? "repository" : "repositories"}`,
+
+	title: "Git Sync",
 	view: "Dashboard",
 	read: "Inspect repositories (Pi owner only)",
 	ownerOnly: "Only the Pi owner can inspect repositories.",
 	unavailable:
-		"Inventory unavailable. Check the scan folders, Git and gh auth status on the Pi machine, then try again.",
+		"Inventory unavailable. Check the scan folders, Git and (for GitHub only) gh auth status on the Pi machine, then try again.",
+	noRoot: "No local repository identified. Choose a trusted scan folder.",
 	personal: "Personal account · Read only",
 	folders: "Scan folders",
 	allFolders: "All folders",
@@ -25,7 +59,7 @@ const en = {
 	cancel: "Cancel",
 	locations: (n: number) => `${formatNumber(n)} ${n === 1 ? "folder" : "folders"}`,
 	foldersHint:
-		"One trusted folder per line, e.g. ~/code/repos or ~/.dotfiles. Defaults include local dotfiles repositories. Removing a folder never deletes files.",
+		"One trusted folder per line, e.g. ~/code/repos or ~/.dotfiles. New panels start with the current repository. Removing a folder never deletes files.",
 	invalidFolder:
 		"Choose up to 32 existing folders using absolute paths or ~/. The home directory and its parents are not allowed.",
 	scopeHint: "No clone matched in the scanned folders. Other locations are not checked.",
@@ -103,12 +137,47 @@ const en = {
 	...formats,
 };
 const fr = {
-	title: "GitHub Sync",
+	switchMissing: "Switchboard n’est pas activé sur ce Pi.",
+	switchCardMissing: "La carte Switchboard est indisponible.",
+	switchSession: "Ouvre Git Sync dans une discussion pour envoyer une demande.",
+	switchSender: "Envoi impossible dans cette discussion.",
+	worktrees: "Arbres de travail",
+	branchesTab: "Branches",
+	currentTree: "Actuel",
+	lockedTree: "Verrouillé",
+	staleTree: "Dossier absent · vérifier le nettoyage",
+	reviewTree:
+		"Vérifie que le volume est monté et que le dossier n’a pas été déplacé. Depuis le dossier principal, prévisualise les références obsolètes. Aucun fichier ni aucune branche ne sera supprimé.",
+	notCompared: "Non comparée",
+	toTree: (path: string) => `Voir le worktree ${path}`,
+	toBranch: (name: string) => `Voir la branche ${name}`,
+	primaryTree: "Arbre principal",
+	commitSha: "SHA du commit",
+	manual: "Manuel",
+	manualHint:
+		"Les dossiers enregistrés s’appliquent à tout le panneau. Choisis « Par défaut » pour suivre chaque discussion séparément.",
+	following: "Auto",
+	followHint:
+		"Le panneau suit le dossier de la discussion principale. Enregistrer fixe les dossiers pour tout le panneau. Choisis « Par défaut » pour réactiver le suivi.",
+	openSwitch: "Ouvrir dans Switchboard",
+	askSwitch: "Envoyer dans cette discussion",
+	sentSwitch: "Demande envoyée",
+	switchRequest: (id: string) =>
+		`Affiche la carte Switchboard de ${id} avec edikabe__switchboard__tools__show. Ne bascule aucune version et ne modifie rien.`,
+	localView: "Git local",
+	githubView: "Compte GitHub",
+	offlineHint: "Git local · Comparaison avec les références enregistrées, pas avec le serveur en direct. Aucun fetch.",
+	noUpstream: "Aucune branche suivie",
+	lostUpstream: "Référence de suivi absente",
+	localCount: (n: number) => `${formatNumber(n)} ${n > 1 ? "dépôts locaux" : "dépôt local"}`,
+
+	title: "Git Sync",
 	view: "Tableau de bord",
 	read: "Consulter les dépôts (propriétaire de Pi uniquement)",
 	ownerOnly: "Accès réservé au propriétaire de Pi.",
 	unavailable:
-		"Inventaire indisponible. Vérifie les dossiers analysés, Git et gh auth status sur la machine Pi, puis réessaie.",
+		"Inventaire indisponible. Vérifie les dossiers analysés, Git et (pour GitHub uniquement) gh auth status sur la machine Pi, puis réessaie.",
+	noRoot: "Aucun dépôt local identifié. Choisis un dossier de confiance à analyser.",
 	personal: "Compte personnel · Lecture seule",
 	folders: "Dossiers analysés",
 	allFolders: "Tous les dossiers",
@@ -117,7 +186,7 @@ const fr = {
 	cancel: "Annuler",
 	locations: (n: number) => `${formatNumber(n)} ${n > 1 ? "dossiers" : "dossier"}`,
 	foldersHint:
-		"Un dossier de confiance par ligne, par exemple ~/code/repos ou ~/.dotfiles. Les dépôts de dotfiles sont inclus par défaut. Retirer un dossier ne supprime aucun fichier.",
+		"Un dossier de confiance par ligne, par exemple ~/code/repos ou ~/.dotfiles. Un nouveau panneau utilise le dépôt courant. Retirer un dossier ne supprime aucun fichier.",
 	invalidFolder:
 		"Indique jusqu’à 32 dossiers existants avec un chemin absolu ou ~/. Le dossier personnel et ses parents ne sont pas autorisés.",
 	scopeHint: "Aucun clone trouvé dans les dossiers analysés. Les autres emplacements ne sont pas vérifiés.",

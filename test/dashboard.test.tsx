@@ -37,7 +37,7 @@ it("localizes the dashboard in place, filters clones and refreshes on demand", a
 				workspace: pi,
 				kind: ids.kind("pi.things.pi"),
 				name: "Root",
-				things: [{ thing: panel, kind: Panel.name, name: "GitHub Sync", ticks: ["read", "setup"] }],
+				things: [{ thing: panel, kind: Panel.name, name: "Git Sync", ticks: ["read", "setup"] }],
 			},
 			serve: [
 				standIn(Panel, () => ({
@@ -73,7 +73,7 @@ it("localizes the dashboard in place, filters clones and refreshes on demand", a
 				})),
 			],
 			builtIns: ["things", "transcript", "mentions", "preferences"],
-			facets: [{ name: "edikabe.github-sync", facet: web }],
+			facets: [{ name: "edikabe.git-sync", facet: web }],
 			address: `/w/${pi}/t/${panel}?view=${Dashboard}`,
 		},
 		context,
@@ -90,10 +90,22 @@ it("localizes the dashboard in place, filters clones and refreshes on demand", a
 		page.screen.getByRole("img", { name: "Active branch" });
 		page.screen.getByText("1 modified file");
 		page.screen.getByText(/could not read 1 folder\./);
-		page.screen.getByText("@demo · 12,345 GitHub repositories");
+		page.screen.getByText("@demo");
+		assert.equal(page.screen.queryByText(/GitHub repositories/), null);
 		page.screen.getByText("on main");
 		assert.ok(!page.screen.queryByText("/repos/clone"));
-		await page.user.click(page.screen.getByRole("button", { name: "Details for example", expanded: false }));
+		const disclosure = page.screen.getByRole("button", { name: "Details for example", expanded: false });
+		const link = page.screen.getByRole("link", { name: "example" });
+		await page.user.click(link);
+		assert.equal(disclosure.getAttribute("aria-expanded"), "false");
+		await page.user.click(page.screen.getByText("Behind ↓2"));
+		assert.equal(disclosure.getAttribute("aria-expanded"), "true");
+		await page.user.click(page.screen.getByText("/repos/clone"));
+		assert.equal(disclosure.getAttribute("aria-expanded"), "true");
+		await page.user.click(page.screen.getByText("1 modified file"));
+		assert.equal(disclosure.getAttribute("aria-expanded"), "false");
+		disclosure.focus();
+		await page.user.keyboard("{Enter}");
 		page.screen.getByText("/repos/clone");
 		page.screen.getByText("Local branch only", { selector: "span" });
 		const day: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short", year: "2-digit" };
@@ -116,7 +128,7 @@ it("localizes the dashboard in place, filters clones and refreshes on demand", a
 		page.screen.getByRole("img", { name: "Branche active" });
 		page.screen.getByText("1 fichier modifié");
 		page.screen.getByText(/1 dossier illisible\./);
-		page.screen.getByText("@demo · 12 345 dépôts GitHub");
+		page.screen.getByText("@demo");
 		page.screen.getByText(new Date(date).toLocaleDateString("fr", day));
 		page.screen.getByText("dev");
 		assert.equal(calls, 1);
@@ -128,7 +140,7 @@ it("localizes the dashboard in place, filters clones and refreshes on demand", a
 		await page.user.selectOptions(folders, "");
 		const states = page.screen.getByRole("combobox", { name: "État" });
 		await page.user.selectOptions(states, "unpublished");
-		page.screen.getByText("sur dev");
+		assert.equal(page.screen.queryByText("sur dev"), null);
 		await page.user.selectOptions(states, "");
 		await page.user.selectOptions(page.screen.getByRole("combobox", { name: "Ordre de tri" }), "name");
 		assert.equal(page.screen.getAllByRole("article")[0].getAttribute("aria-label"), "absent");
@@ -189,7 +201,7 @@ it("groups only visible clones, preserves their details and counts, and switches
 				workspace: pi,
 				kind: ids.kind("pi.things.pi"),
 				name: "Root",
-				things: [{ thing: panel, kind: Panel.name, name: "GitHub Sync", ticks: ["read"] }],
+				things: [{ thing: panel, kind: Panel.name, name: "Git Sync", ticks: ["read"] }],
 			},
 			serve: [
 				standIn(Panel, () => ({
@@ -233,7 +245,7 @@ it("groups only visible clones, preserves their details and counts, and switches
 				})),
 			],
 			builtIns: ["things", "transcript", "mentions", "preferences"],
-			facets: [{ name: "edikabe.github-sync", facet: web }],
+			facets: [{ name: "edikabe.git-sync", facet: web }],
 			address: `/w/${pi}/t/${panel}?view=${Dashboard}`,
 		},
 		context,
@@ -269,6 +281,10 @@ it("groups only visible clones, preserves their details and counts, and switches
 		screen.getByText("1 modified clone");
 		const show = screen.getByRole("button", { name: "Show branches · project", expanded: false });
 		assert.ok(!screen.queryByRole("region", { name: "Branches of project" }));
+		await user.click(screen.getByText("2 clones"));
+		assert.equal(show.getAttribute("aria-expanded"), "true");
+		await user.click(show);
+		assert.equal(show.getAttribute("aria-expanded"), "false");
 		await user.click(show);
 		await user.click(screen.getByRole("button", { name: "Local files" }));
 		assert.equal(order.value, "filesDesc");
@@ -310,6 +326,194 @@ it("groups only visible clones, preserves their details and counts, and switches
 		assert.ok(!screen.queryByText("/work/project"));
 		await user.click(box);
 		screen.getByRole("button", { name: "1 Modifiés", pressed: true });
+		assert.equal(calls, 1);
+		assert.deepEqual(page.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("starts locally, keeps results on GitHub failure and isolates view settings across sources", async () => {
+	const pi = ids.workspace("pi"),
+		panel = ids.thing("offline", Panel);
+	const requests: boolean[] = [];
+	const page = await pageStandIns(
+		{
+			tree: {
+				workspace: pi,
+				kind: ids.kind("pi.things.pi"),
+				name: "Root",
+				things: [{ thing: panel, kind: Panel.name, name: "Git Sync", ticks: ["read"] }],
+			},
+			serve: [
+				standIn(Panel, () => ({
+					configure: async () => null,
+					inspect: async ({ local }) => {
+						requests.push(!!local);
+						if (!local && requests.length === 2)
+							throw invalid("args", messages("unavailable"), { message: messages.message("unavailable") });
+						return {
+							login: local ? "" : "demo",
+							roots: ["/repos"],
+							time: Date.now(),
+							total: 1,
+							skipped: 0,
+							focused: true,
+							rows: local
+								? [
+										{
+											name: "sample",
+											path: "/repos/sample",
+											noRemote: true,
+											branches: [{ name: "dev", active: true, state: "noUpstream" }],
+										},
+									]
+								: [{ name: "online", path: "/repos/online", private: false, branches: [] }],
+						};
+					},
+				})),
+			],
+			builtIns: ["things", "transcript", "mentions", "preferences"],
+			facets: [{ name: "edikabe.git-sync", facet: web }],
+			address: `/w/${pi}/t/${panel}?view=${Dashboard}`,
+		},
+		context,
+	);
+	try {
+		page.render(<Page />);
+		const { screen, user } = page;
+		await screen.findByRole("button", { name: "Local Git", pressed: true });
+		await screen.findByText("sample");
+		assert.equal(screen.queryByRole("link"), null);
+		await user.click(screen.getByRole("checkbox", { name: "Group by repository", checked: true }));
+		page.behavior.setLanguage("fr");
+		await screen.findByRole("button", { name: "Git local", pressed: true });
+		screen.getByText(/Git local · Comparaison/);
+		assert.deepEqual(requests, [true]);
+		await user.click(screen.getByRole("button", { name: "Compte GitHub" }));
+		await screen.findByText(/Inventaire indisponible/);
+		await screen.findByText("sample");
+		await user.click(screen.getByRole("button", { name: "Compte GitHub" }));
+		await screen.findByRole("link", { name: "online" });
+		screen.getByRole("checkbox", { name: "Grouper par dépôt", checked: true });
+		await user.click(screen.getByRole("button", { name: "Git local" }));
+		await screen.findByText("sample");
+		screen.getByRole("checkbox", { name: "Grouper par dépôt", checked: false });
+		assert.deepEqual(requests, [true, false, false, true]);
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("shows gated Switchboard requests on summaries and localizes worktrees without a refresh", async () => {
+	const pi = ids.workspace("pi"),
+		panel = ids.thing("trees", Panel);
+	let calls = 0;
+	const sha = "abcde123456789";
+	const page = await pageStandIns(
+		{
+			tree: {
+				workspace: pi,
+				kind: ids.kind("pi.things.pi"),
+				name: "Root",
+				things: [{ thing: panel, kind: Panel.name, name: "Git Sync", ticks: ["read"] }],
+			},
+			serve: [
+				standIn(Panel, () => ({
+					configure: async () => null,
+					inspect: async () => {
+						calls++;
+						return {
+							login: "demo",
+							total: 2,
+							roots: ["/repos"],
+							time: Date.now(),
+							skipped: 0,
+							rows: [
+								{ name: "project", group: 0, path: "/repos/first", branches: [] },
+								{
+									name: "project",
+									group: 0,
+									path: "/repos/second",
+									branches: [],
+									plugin: "edikabe.test",
+									boardMissing: true,
+									worktrees: [
+										{ path: "/repos/second", main: true, branch: "integration", modified: 0, sha },
+										{ path: "/repos/dev", main: false, branch: "feat/ui", modified: 1, untracked: 2 },
+										{ path: "/repos/release", main: false, branch: "main" },
+										{ path: "/repos/detached", main: false, sha: "1234" },
+										{ path: "/repos/gone", main: false, prunable: true, branch: "gone" },
+									],
+								},
+								{ name: "other", path: "/repos/other", branches: [], plugin: "edikabe.other" },
+							],
+						};
+					},
+				})),
+			],
+			builtIns: ["things", "transcript", "mentions", "preferences"],
+			facets: [{ name: "edikabe.git-sync", facet: web }],
+			address: `/w/${pi}/t/${panel}?view=${Dashboard}`,
+		},
+		context,
+	);
+	try {
+		page.render(<Page />);
+		const { screen, user } = page;
+		const show = await screen.findByRole("button", { name: "Show branches · project", expanded: false });
+		const unavailable = () =>
+			screen.getByRole("button", {
+				name: /Open in Switchboard/,
+				description: "Switchboard is not enabled on this Pi.",
+			});
+		assert.ok(unavailable().hasAttribute("disabled"));
+		assert.ok(
+			screen
+				.getByRole("button", { name: /Open in Switchboard/, description: "The Switchboard card is unavailable." })
+				.hasAttribute("disabled"),
+		);
+		await user.click(unavailable());
+		assert.equal(show.getAttribute("aria-expanded"), "false");
+		assert.equal(screen.queryByText("Worktrees"), null);
+		await user.click(show);
+		screen.getByRole("tab", { name: /Branches/, selected: true });
+		await user.click(screen.getByRole("button", { name: "Show worktree /repos/dev" }));
+		screen.getByRole("tab", { name: /Worktrees/, selected: true });
+		await user.click(screen.getByRole("button", { name: "Show branch feat/ui" }));
+		screen.getByRole("tab", { name: /Branches/, selected: true });
+		await user.click(screen.getByRole("tab", { name: /Worktrees/ }));
+		const trees = within(screen.getByRole("region", { name: "Worktrees" }));
+		for (const label of [
+			"TEST",
+			"PROD",
+			"DEV",
+			"· Main worktree",
+			"↳ feat/ui",
+			"Detached HEAD",
+			"1 modified file",
+			"2 untracked files",
+			"No changes",
+		])
+			trees.getByText(label);
+		assert.equal(trees.getByTitle(sha).textContent, sha.slice(0, 8));
+		await user.click(trees.getByText("Missing folder · review cleanup"));
+		trees.getByText("git worktree prune --dry-run --verbose");
+		assert.equal(trees.queryByRole("button", { name: "Show branch gone" }), null);
+		page.behavior.setLanguage("fr");
+		await screen.findByRole("region", { name: "Arbres de travail" });
+		trees.getByText("HEAD détachée");
+		trees.getByText("2 fichiers non suivis");
+		await user.click(screen.getByRole("checkbox", { name: "Grouper par dépôt" }));
+		assert.ok(
+			screen
+				.getByRole("button", {
+					name: /Ouvrir dans Switchboard/,
+					description: "Switchboard n’est pas activé sur ce Pi.",
+				})
+				.hasAttribute("disabled"),
+		);
+		assert.equal(screen.queryByText("Arbres de travail"), null);
 		assert.equal(calls, 1);
 		assert.deepEqual(page.errors, []);
 	} finally {

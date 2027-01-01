@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
-import { combine, direction } from "../src/inventory.ts";
+import { combine, direction, focusedCatalog } from "../src/inventory.ts";
 import { discover, distance, githubName, inspectLocal, parseStatus } from "../src/local.ts";
 
 it("matches only GitHub remotes without carrying credentials", () => {
@@ -92,4 +92,24 @@ it("compares real commit graphs without changing the index; keeps duplicate clon
 		["local", "unmatched", "external", "cloud"],
 	);
 	assert.deepEqual(await readFile(index), before);
+});
+it("looks up at most one personal repository: prefer remote over folder, never guess over another owner", async () => {
+	const names: string[] = [];
+	const clone = { path: "/code/craft", active: "main", heads: new Map(), modified: 0, untracked: 0, unborn: true };
+	const lookup = async (name: string) => {
+		names.push(name);
+		return { name, isArchived: false, isPrivate: true, main: null, master: null, defaultBranchRef: null };
+	};
+	const own = { owner: "demo", name: "pi-roam-craft" },
+		foreign = { owner: "other", name: "craft" };
+	for (const urls of [[own, { ...own, name: "second" }], [], [foreign], [null]])
+		await focusedCatalog({ ...clone, urls }, "Demo", lookup);
+	assert.deepEqual(names, ["pi-roam-craft", "craft"]);
+	assert.deepEqual((await focusedCatalog({ ...clone, urls: [own] }, "Demo", async () => null)).repos, []);
+	await assert.rejects(
+		focusedCatalog({ ...clone, urls: [own] }, "Demo", async () => {
+			throw Error("offline");
+		}),
+		/offline/,
+	);
 });

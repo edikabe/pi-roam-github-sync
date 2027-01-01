@@ -8,11 +8,11 @@ const filters = plugin(sync.name).pageSlot<View>("filters", {
 	stored: { version: 1, schema: ViewSchema },
 });
 
-export function useFilters(panel: string, login: string, roots: readonly string[]) {
+export function useFilters(panel: string, login: string, roots: readonly string[], focused = false) {
 	// Pi scopes stored slots to a person and browser. Each panel/account gets its own part.
 	const slot = slotOf(useHost(), filters, JSON.stringify([panel, login.toLowerCase()]));
 	const saved = useSyncExternalStore(slot.subscribe, slot.read);
-	const view = applicable(saved, roots);
+	const view = applicable(focused && saved === defaults ? { ...defaults, scannedOnly: true } : saved, roots);
 	const [unsaved, setUnsaved] = useState(false);
 	function update(changes: Partial<View>) {
 		setUnsaved(!slot.set(applicable({ ...view, ...changes }, roots)));

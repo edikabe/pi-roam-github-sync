@@ -1,12 +1,15 @@
 import { basename } from "node:path";
 import type { Line, Repo, Report, State } from "./contract.ts";
-import { type Catalog, catalog, compare, type Remote, tip } from "./github.ts";
-import { type Clone, distance, inspectLocal } from "./local.ts";
+import { activeLogin, type Catalog, catalog, compare, personalRepository, type Remote, tip } from "./github.ts";
+import { type Clone, direction, distance, inspectLocal } from "./local.ts";
 
-import { discoverRoots } from "./roots.ts";
-export function direction(ahead: number, behind: number): State {
-	return ahead ? (behind ? "diverged" : "ahead") : behind ? "behind" : "sync";
-}
+import { localRow } from "./offline.ts";
+import { discoverRoots, repositoryRoot } from "./roots.ts";
+
+import { listWorktrees } from "./worktrees.ts";
+
+export { direction } from "./local.ts";
+
 async function branch(login: string, repo: Remote, clone: Clone, name: string): Promise<Line> {
 	const active = name === clone.active;
 	const head = clone.heads.get(name);
@@ -67,22 +70,78 @@ export async function combine({ login, repos }: Catalog, clones: Clone[]): Promi
 	}
 	return rows;
 }
-export async function inventory(roots: string[] = []): Promise<Report> {
-	const [account, local] = await Promise.all([catalog(), discoverRoots(roots)]);
+export async function focusedCatalog(
+	clone: Clone | undefined,
+	login: string,
+	lookup = personalRepository,
+): Promise<Catalog> {
+	const empty = { login, repos: [] };
+	if (!clone) return empty;
+	const personal = clone.urls.find((url) => url?.owner === login.toLowerCase());
+	// A foreign remote is evidence against guessing a namesake on the personal account.
+	if (!personal && clone.urls.length) return empty;
+	const name = personal?.name ?? basename(clone.path);
+	if (!/^[a-z0-9_.-]{1,100}$/i.test(name)) return empty;
+	const repo = await lookup(name, login);
+	if (!repo) return empty;
+
+	return { login, repos: [repo] };
+}
+// undefined: legacy or custom folder discovery. Both focused views keep the exact local checkout.
+export async function inventory(roots: string[] = [], limited?: boolean, offline = false): Promise<Report> {
+	const local =
+		limited !== undefined
+			? {
+					roots,
+					skipped: 0,
+					...(roots.length === 1 && (await repositoryRoot(roots[0])) === roots[0]
+						? { paths: roots, failed: [] }
+						: { paths: [], failed: roots }),
+				}
+			: await discoverRoots(roots);
 	const errors: Repo[] = local.failed.map((path) => ({ path, name: basename(path), status: "error", branches: [] }));
 	const clones: Clone[] = [];
+	const trees = new Map<string, Pick<Repo, "worktrees" | "localHeads">>();
+	const identities = new Map<string, number>();
+	const rowsOffline: Repo[] = [];
 	const remaining = local.paths.values();
 	async function worker() {
 		for (const path of remaining) {
 			try {
-				clones.push(await inspectLocal(path));
+				const clone = await inspectLocal(path);
+				const worktrees = await listWorktrees(path, clone).catch(() => []);
+				// Include every local branch for navigation, without changing summary priority or asking GitHub for more comparisons.
+				const localHeads = Array.from(clone.heads, ([name, { date, sha }]) => ({ name, date, sha }));
+				if (offline) rowsOffline.push({ ...(await localRow(clone, identities)), worktrees, localHeads });
+				else {
+					clones.push(clone);
+					trees.set(path, { worktrees, localHeads });
+				}
 			} catch {
 				errors.push({ path, name: basename(path), status: "error", branches: [] });
 			}
 		}
 	}
 	await Promise.all(Array.from({ length: 4 }, worker));
-	const rows = [...(await combine(account, clones)), ...errors];
+	if (offline) {
+		const rows = [...rowsOffline, ...errors];
+		rows.sort((a, b) => a.path?.localeCompare(b.path ?? "") ?? 0);
+		return {
+			login: "",
+			roots: local.roots,
+			time: Date.now(),
+			total: rowsOffline.length,
+			skipped: local.skipped + errors.length,
+			rows,
+		};
+	}
+	const account = limited ? await focusedCatalog(clones[0], await activeLogin()) : await catalog();
+	const match = account.repos[0];
+	if (limited && match)
+		clones[0] = { ...clones[0], urls: [{ owner: account.login.toLowerCase(), name: match.name.toLowerCase() }] };
+	const rows = await combine(account, clones);
+	for (const row of rows) if (row.path) Object.assign(row, trees.get(row.path));
+	rows.push(...errors);
 	rows.sort((a, b) => a.name.localeCompare(b.name) || (a.path ?? "").localeCompare(b.path ?? ""));
 	return {
 		login: account.login,

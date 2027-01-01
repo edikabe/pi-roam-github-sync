@@ -12,9 +12,10 @@ export type Remote = {
 };
 export type Catalog = { login: string; repos: Remote[] };
 const fields = `{name target{oid ... on Commit{committedDate}}}`;
+const repoFields = `name isPrivate isArchived defaultBranchRef${fields}
+ main:ref(qualifiedName:"refs/heads/main")${fields} master:ref(qualifiedName:"refs/heads/master")${fields}`;
 const query = `query($endCursor:String){viewer{login repositories(first:50, after:$endCursor,ownerAffiliations:[OWNER]){
- pageInfo{hasNextPage endCursor} nodes{name isPrivate isArchived defaultBranchRef${fields}
- main:ref(qualifiedName:"refs/heads/main")${fields} master:ref(qualifiedName:"refs/heads/master")${fields}}}}}`;
+ pageInfo{hasNextPage endCursor} nodes{${repoFields}}}}}`;
 async function api(...args: string[]) {
 	const { stdout } = await promisify(execFile)("gh", ["api", "--hostname", "github.com", ...args], {
 		timeout: 30000,
@@ -22,6 +23,29 @@ async function api(...args: string[]) {
 		env: { ...process.env, GH_PROMPT_DISABLED: "1", GH_NO_UPDATE_NOTIFIER: "1" },
 	});
 	return JSON.parse(stdout);
+}
+// A missing repository is normal for a local project. Never turn auth/network failures into a missing match.
+export async function personalRepository(name: string, login: string): Promise<Remote | null> {
+	try {
+		const result = await api(
+			"graphql",
+			"-f",
+			`query=query($name:String!){viewer{login repository(name:$name){${repoFields}}}}`,
+			"-f",
+			`name=${name}`,
+		);
+		if (result.data.viewer.login !== login) throw Error("Account changed");
+		return result.data.viewer.repository;
+	} catch (error) {
+		if (error instanceof Error && "stdout" in error && typeof error.stdout === "string" && error.stdout) {
+			const errors = JSON.parse(error.stdout).errors;
+			if (errors?.length === 1 && errors[0].type === "NOT_FOUND") return null;
+		}
+		throw error;
+	}
+}
+export async function activeLogin(): Promise<string> {
+	return (await api("user")).login;
 }
 export async function catalog(): Promise<Catalog> {
 	const pages: { data: { viewer: { login: string; repositories: { nodes: Remote[] } } } }[] = await api(

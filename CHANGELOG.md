@@ -1,6 +1,21 @@
 # Changelog / Historique
 
-## [0.2.0] - 2027-01-01
+## [0.4.0] - 2027-01-01
+
+- **EN:** Git Sync uses a separate Pi plugin ID (`edikabe.git-sync`). Create a new panel. GitHub Sync data stays under the old ID.
+- **FR :** Git Sync utilise un identifiant Pi distinct (`edikabe.git-sync`). Crée un nouveau panneau. Les données de GitHub Sync restent associées à l’ancien identifiant.
+
+- **EN:** Inspect registered worktrees and request a Switchboard card from the repository summary, including from linked checkouts.
+- **FR :** Consultation des worktrees et demande de carte Switchboard depuis le résumé du dépôt, y compris depuis une copie liée.
+
+- **EN:** Navigate between branches and worktrees in separate tabs. Review stale registrations without deletion.
+- **FR :** Navigation entre branches et worktrees dans deux onglets. Vérification des références obsolètes sans suppression.
+
+- **EN:** Start in Local Git without a hosting account or GitHub CLI. Compare branches with locally stored upstream refs without fetching. Switch to the optional GitHub account view for live comparisons and repositories not detected locally.
+- **FR :** Démarre en Git local sans compte de forge ni GitHub CLI. Compare les branches aux références de suivi locales sans fetch. La vue facultative Compte GitHub permet les comparaisons en direct et affiche les dépôts non détectés localement.
+
+- **EN:** A single project panel can follow each session’s local checkout independently. Save folders to pin them or use defaults to resume following.
+- **FR :** Un même panneau de projet suit indépendamment le dépôt local de chaque discussion. Enregistre les dossiers pour les fixer ou réactive le suivi avec « Par défaut ».
 
 - **EN:** Group filtered clones by GitHub repository by default. Show each clone’s inspected branches, commit differences, dates and local changes in a single expandable panel.
 - **FR :** Regroupement par dépôt GitHub activé par défaut. Un panneau dépliable affiche les branches analysées, les écarts de commits, les dates et les modifications locales de chaque clone.

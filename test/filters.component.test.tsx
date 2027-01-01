@@ -17,7 +17,7 @@ type StorageSnapshot = Record<string, string>;
 // A fresh page and host each time: only the browser's persisted records cross the boundary.
 async function open(
 	storage: StorageSnapshot = {},
-	{ login = "demo", name = "owner", id = "panel", roots = ["/a", "/b"], language = "en" } = {},
+	{ login = "demo", name = "owner", id = "panel", roots = ["/a", "/b"], focused = false, language = "en" } = {},
 ) {
 	const pi = ids.workspace("pi");
 	const panel = ids.thing(id, Panel);
@@ -31,16 +31,18 @@ async function open(
 				workspace: pi,
 				kind: ids.kind("pi.things.pi"),
 				name: "Root",
-				things: [{ thing: panel, kind: Panel.name, name: "GitHub Sync", ticks: ["read"] }],
+				things: [{ thing: panel, kind: Panel.name, name: "Git Sync", ticks: ["read"] }],
 			},
 			serve: [
 				standIn(Panel, () => ({
 					configure: async () => assert.fail("View preferences must not change the scan folders"),
-					inspect: async () => {
+					inspect: async ({ full }) => {
 						calls++;
 						return {
 							login,
-							total: 2,
+							focused,
+							limited: focused ? !full : undefined,
+							total: focused && !full ? 1 : 2,
 							roots,
 							time: Date.now(),
 							skipped: 0,
@@ -66,7 +68,7 @@ async function open(
 				})),
 			],
 			builtIns: ["things", "transcript", "mentions", "preferences"],
-			facets: [{ name: "edikabe.github-sync", facet: web }],
+			facets: [{ name: "edikabe.git-sync", facet: web }],
 			address: `/w/${pi}/t/${panel}?view=${Dashboard}`,
 		},
 		context,
@@ -160,6 +162,23 @@ it("defaults to grouping, remembers an explicit flat view and resets to grouping
 	}
 });
 
+it("starts fresh without reading or overwriting GitHub Sync filters", async () => {
+	const stored = await selectView();
+	const key = Object.keys(stored).find((key) => key.includes("edikabe.git-sync.filters"));
+	assert.ok(key);
+	const legacy = key.replace("edikabe.git-sync", "edikabe.github-sync");
+	const page = await open({ [legacy]: stored[key] });
+	try {
+		const search = await page.screen.findByRole("searchbox");
+		assert.equal(search.value, "");
+		await page.user.type(search, "abc");
+		assert.equal(snapshot()[legacy], stored[key]);
+		assert.ok(snapshot()[key]);
+	} finally {
+		await page.close();
+	}
+});
+
 it("isolates people, panels and accounts and ignores a removed folder", async () => {
 	const stored = await selectView();
 	for (const options of [{ login: "other" }, { id: "elsewhere" }, { name: "second" }]) {
@@ -183,7 +202,7 @@ it("isolates people, panels and accounts and ignores a removed folder", async ()
 
 it("keeps working with a damaged record or denied browser writes and translates the warning", async () => {
 	const stored = await selectView();
-	const key = Object.keys(stored).find((key) => key.includes("edikabe.github-sync.filters"));
+	const key = Object.keys(stored).find((key) => key.includes("edikabe.git-sync.filters"));
 	assert.ok(key);
 	const { screen, user, close, behavior } = await open({ ...stored, [key]: "{" });
 	const proto = Object.getPrototypeOf(window.localStorage);
@@ -238,5 +257,30 @@ it("keeps all three clickable labels together and accessible after a language sw
 		assert.equal(calls(), 1);
 	} finally {
 		await close();
+	}
+});
+it("starts checked on a focused panel, expands on demand and honors a saved opt-out", async () => {
+	const opts = { focused: true, roots: ["/a"] };
+	const page = await open({}, opts);
+	let stored: StorageSnapshot;
+	try {
+		const box = await page.screen.findByRole("checkbox", { name: "In scanned folders only", checked: true });
+		assert.equal(page.calls(), 1);
+		await page.user.click(box);
+		await page.screen.findByTitle("2 GitHub repositories");
+		assert.equal(page.calls(), 2);
+		stored = snapshot();
+	} finally {
+		await page.close();
+	}
+	const next = await open(stored, opts);
+	try {
+		await next.screen.findByTitle("2 GitHub repositories");
+		const box = next.screen.getByRole("checkbox", { name: "In scanned folders only", checked: false });
+		await next.user.click(box);
+		await next.screen.findByTitle("1 GitHub repository");
+		assert.equal(next.calls(), 3);
+	} finally {
+		await next.close();
 	}
 });
