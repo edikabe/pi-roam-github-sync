@@ -1,10 +1,12 @@
-# GitHub Sync
+# Git Sync
 
 [English](README.md) · **Français**
 
 [Feuille de route (en anglais)](https://github.com/edikabe/pi-roam-github-sync/blob/main/ROADMAP.md)
 
-`edikabe.github-sync` — tableau de bord personnel en lecture seule, par Edikabe. Dépôt : `edikabe/pi-roam-github-sync`.
+`edikabe.git-sync` — tableau de bord personnel en lecture seule, par Edikabe. Dépôt : `edikabe/pi-roam-github-sync`.
+
+**Nouvelle identité locale.** Crée un panneau Git Sync. Les panneaux et filtres de GitHub Sync restent séparés : ils ne sont ni importés ni supprimés. La version publiée sur GitHub conserve son ancien identifiant.
 
 ## Langue
 
@@ -13,14 +15,14 @@ Le tableau de bord suit la langue choisie dans Pi Roam ou, à défaut, celle de 
 ## Installation et utilisation
 
 1. Sur la machine Pi, installer Git récent (avec `--no-lazy-fetch`) et GitHub CLI (`gh api --paginate --slurp`). Vérifier `gh auth status` pour github.com et l’accès en lecture aux dépôts privés. Utiliser uniquement des dépôts de confiance dans les dossiers analysés : Git peut appliquer leurs filtres locaux.
-2. Dans Pi Roam → Plugins → Ajouter un plugin, saisir `git:github.com/edikabe/pi-roam-github-sync`. Pour le développement, utiliser le dossier local à la place. Ne pas installer les deux sources. Demander « Crée un panneau GitHub Sync ». Seul un propriétaire humain de Pi disposant des droits du panneau peut interroger le compte. La création repère la racine Git sans interroger GitHub.
+2. Dans Pi Roam → Plugins → Ajouter un plugin, saisir `git:github.com/edikabe/pi-roam-github-sync`. Pour le développement, utiliser le dossier local à la place. Ne pas installer les deux sources. Demander « Crée un panneau Git Sync ». Seul un propriétaire humain de Pi disposant des droits du panneau peut interroger le compte. La création repère la racine Git sans interroger GitHub.
 3. Ouvrir le panneau, cliquer sur un compteur ou filtrer par état, visibilité, nom, chemin ou branche. Changer d’onglet dans le même volet conserve la recherche et les filtres. Le dernier relevé réussi est réutilisé en mémoire pendant deux minutes, même entre fenêtres. Passé ce délai, le retour sur le panneau relance la vérification. **Actualiser** ignore le cache, par exemple après un changement de compte `gh`. Pas de tâche en arrière-plan.
 
 ## Mémorisation de la vue
 
 Sous la recherche et les filtres, clique sur la case ou le libellé de **Dans les dossiers analysés uniquement**, **Masquer les archives** ou **Grouper par dépôt** pour changer l’option. Dans un volet étroit, les options s’empilent et le menu de tri reste à côté du nombre de résultats ou juste en dessous.
 
-GitHub Sync conserve dans ce navigateur le texte de recherche, l’état, le dossier sélectionné, la visibilité, les deux cases de filtrage, le tri et le regroupement. Tu retrouves ces choix à la réouverture du même panneau avec les mêmes comptes Pi et GitHub. Si le dossier n’est plus proposé ou si le sélecteur est masqué, ce filtre est ignoré. **Réinitialiser la vue** efface ces choix sans modifier les dossiers analysés. Si le stockage du navigateur est indisponible, la vue fonctionne jusqu’au rechargement.
+Git Sync conserve dans ce navigateur le texte de recherche, l’état, le dossier sélectionné, la visibilité, les deux cases de filtrage, le tri et le regroupement. Tu retrouves ces choix à la réouverture du même panneau avec les mêmes comptes Pi et GitHub. Si le dossier n’est plus proposé ou si le sélecteur est masqué, ce filtre est ignoré. **Réinitialiser la vue** efface ces choix sans modifier les dossiers analysés. Si le stockage du navigateur est indisponible, la vue fonctionne jusqu’au rechargement.
 
 ## Dossiers analysés
 

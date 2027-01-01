@@ -46,7 +46,7 @@ esac\n`,
 			const { thing } = await makeThing(
 				await ctx.get(Things, {}),
 				Panel,
-				{ workspace, by, name: "GitHub Sync", input: {} },
+				{ workspace, by, name: "Git Sync", input: {} },
 				ctx,
 			);
 			return { workspace, thing };

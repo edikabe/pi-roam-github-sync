@@ -1,4 +1,4 @@
-# GitHub Sync roadmap
+# Git Sync roadmap
 
 ## Released versions
 
@@ -34,6 +34,11 @@
 - [x] Scope new panels to their working repository, query only its personal GitHub match and enable the scanned-only filter.
 - [x] Resolve direct project panels from local project defaults and retry empty trial panels.
 - [ ] Manual validation of repository defaults and switching back to account view.
+
+## In progress — 0.4.0 · Git Sync
+
+- [x] Start a separate plugin identity (`edikabe.git-sync`) without importing or deleting GitHub Sync panels or browser preferences.
+- [ ] Verify a new panel manually and resume local Git testing.
 
 ## Unscheduled ideas
 

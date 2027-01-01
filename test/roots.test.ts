@@ -8,7 +8,7 @@ import { inRoot, parseFolders } from "../src/presentation.ts";
 import { discoverRoots, expandRoot, repositoryRoot, validateRoots } from "../src/roots.ts";
 
 async function sandbox(t: TestContext) {
-	const home = await realpath(await mkdtemp(join(tmpdir(), "github-sync-roots-")));
+	const home = await realpath(await mkdtemp(join(tmpdir(), "git-sync-roots-")));
 	t.after(() => rm(home, { recursive: true, force: true }));
 	return home;
 }

@@ -31,7 +31,7 @@ async function open(
 				workspace: pi,
 				kind: ids.kind("pi.things.pi"),
 				name: "Root",
-				things: [{ thing: panel, kind: Panel.name, name: "GitHub Sync", ticks: ["read"] }],
+				things: [{ thing: panel, kind: Panel.name, name: "Git Sync", ticks: ["read"] }],
 			},
 			serve: [
 				standIn(Panel, () => ({
@@ -68,7 +68,7 @@ async function open(
 				})),
 			],
 			builtIns: ["things", "transcript", "mentions", "preferences"],
-			facets: [{ name: "edikabe.github-sync", facet: web }],
+			facets: [{ name: "edikabe.git-sync", facet: web }],
 			address: `/w/${pi}/t/${panel}?view=${Dashboard}`,
 		},
 		context,
@@ -162,6 +162,23 @@ it("defaults to grouping, remembers an explicit flat view and resets to grouping
 	}
 });
 
+it("starts fresh without reading or overwriting GitHub Sync filters", async () => {
+	const stored = await selectView();
+	const key = Object.keys(stored).find((key) => key.includes("edikabe.git-sync.filters"));
+	assert.ok(key);
+	const legacy = key.replace("edikabe.git-sync", "edikabe.github-sync");
+	const page = await open({ [legacy]: stored[key] });
+	try {
+		const search = await page.screen.findByRole("searchbox");
+		assert.equal(search.value, "");
+		await page.user.type(search, "abc");
+		assert.equal(snapshot()[legacy], stored[key]);
+		assert.ok(snapshot()[key]);
+	} finally {
+		await page.close();
+	}
+});
+
 it("isolates people, panels and accounts and ignores a removed folder", async () => {
 	const stored = await selectView();
 	for (const options of [{ login: "other" }, { id: "elsewhere" }, { name: "second" }]) {
@@ -185,7 +202,7 @@ it("isolates people, panels and accounts and ignores a removed folder", async ()
 
 it("keeps working with a damaged record or denied browser writes and translates the warning", async () => {
 	const stored = await selectView();
-	const key = Object.keys(stored).find((key) => key.includes("edikabe.github-sync.filters"));
+	const key = Object.keys(stored).find((key) => key.includes("edikabe.git-sync.filters"));
 	assert.ok(key);
 	const { screen, user, close, behavior } = await open({ ...stored, [key]: "{" });
 	const proto = Object.getPrototypeOf(window.localStorage);

@@ -4,17 +4,17 @@ import { answered, defineTool, makeAsAgents, thingTools } from "@earendil-works/
 import { Panel } from "./contract.ts";
 export default defineFacet((_host, self) => {
 	thingTools(self, Panel, {
-		description: "GitHub Sync: a read-only dashboard for personal repositories.",
+		description: "Git Sync: a read-only dashboard for personal repositories.",
 		tools: ({ here }) => [
 			defineTool({
 				name: "make",
-				description: "Create a GitHub Sync dashboard. Only the human Pi owner can inspect repositories.",
+				description: "Create a Git Sync dashboard. Only the human Pi owner can inspect repositories.",
 				parameters: obj({}),
 				structuredOutputSchema: obj({ thing: str<IdOf<typeof Panel>>() }),
 				execute: async (_args, _api, context) =>
 					answered({
 						thing: await chord(
-							(ctx) => makeAsAgents(here, undefined, Panel, { name: "GitHub Sync", input: {} }, ctx),
+							(ctx) => makeAsAgents(here, undefined, Panel, { name: "Git Sync", input: {} }, ctx),
 							context,
 						),
 					}),

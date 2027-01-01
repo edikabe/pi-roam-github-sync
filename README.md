@@ -1,10 +1,12 @@
-# GitHub Sync
+# Git Sync
 
 **English** · [Français](README.fr.md)
 
 [Roadmap](https://github.com/edikabe/pi-roam-github-sync/blob/main/ROADMAP.md)
 
-`edikabe.github-sync` — a read-only personal dashboard by Edikabe. Repository: `edikabe/pi-roam-github-sync`.
+`edikabe.git-sync` — a read-only personal dashboard by Edikabe. Repository: `edikabe/pi-roam-github-sync`.
+
+**New local identity.** Create a Git Sync panel. Existing GitHub Sync panels and filters remain separate; they are neither imported nor deleted. The published GitHub release still uses the old ID.
 
 ## Language
 
@@ -13,14 +15,14 @@ The dashboard follows your Pi Roam language setting or, if none is set, your dev
 ## Installation and use
 
 1. On the Pi machine, install a recent Git (with `--no-lazy-fetch`) and GitHub CLI (with `gh api --paginate --slurp`). Check `gh auth status` for github.com and read access to private repositories. Use only trusted repositories in all scan folders: Git can run their local filters.
-2. In Pi Roam → Plugins → Add plugin, enter `git:github.com/edikabe/pi-roam-github-sync`. For local development, use the plugin folder instead. Do not install both sources. Ask “Create a GitHub Sync dashboard.” Only a human Pi owner with the panel’s permissions can inspect the account. Creation locates the Git root without querying GitHub.
+2. In Pi Roam → Plugins → Add plugin, enter `git:github.com/edikabe/pi-roam-github-sync`. For local development, use the plugin folder instead. Do not install both sources. Ask “Create a Git Sync dashboard.” Only a human Pi owner with the panel’s permissions can inspect the account. Creation locates the Git root without querying GitHub.
 3. Open the dashboard, click a counter or filter by status, visibility, name, path or branch. Switching tabs in the same pane keeps the search and filters. The last successful inventory is reused in memory for two minutes, even across windows. After that, returning to the panel checks again. **Refresh** bypasses the cache immediately, for example after switching `gh` accounts. There is no background job.
 
 ## Remembered view
 
 Below the search field and filters, click anywhere on **In scanned folders only**, **Hide archived repositories** or **Group by repository** to toggle that option. In a narrow pane the options stack, and the sort menu stays next to the results count or just below it.
 
-GitHub Sync saves your search text, status, folder filter, visibility, both filter checkboxes, sort order and grouping in this browser. It restores them when you reopen the same panel with the same Pi user and GitHub account. A folder filter is ignored if the folder is no longer available or the selector is hidden. **Reset view** clears these choices without changing scan folders. If browser storage is unavailable, the view still works until you reload.
+Git Sync saves your search text, status, folder filter, visibility, both filter checkboxes, sort order and grouping in this browser. It restores them when you reopen the same panel with the same Pi user and GitHub account. A folder filter is ignored if the folder is no longer available or the selector is hidden. **Reset view** clears these choices without changing scan folders. If browser storage is unavailable, the view still works until you reload.
 
 ## Scan folders
 

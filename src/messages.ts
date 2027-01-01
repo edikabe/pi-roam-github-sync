@@ -11,7 +11,7 @@ const formats = {
 };
 
 const en = {
-	title: "GitHub Sync",
+	title: "Git Sync",
 	view: "Dashboard",
 	read: "Inspect repositories (Pi owner only)",
 	ownerOnly: "Only the Pi owner can inspect repositories.",
@@ -104,7 +104,7 @@ const en = {
 	...formats,
 };
 const fr = {
-	title: "GitHub Sync",
+	title: "Git Sync",
 	view: "Tableau de bord",
 	read: "Consulter les dépôts (propriétaire de Pi uniquement)",
 	ownerOnly: "Accès réservé au propriétaire de Pi.",

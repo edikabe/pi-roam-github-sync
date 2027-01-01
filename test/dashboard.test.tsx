@@ -37,7 +37,7 @@ it("localizes the dashboard in place, filters clones and refreshes on demand", a
 				workspace: pi,
 				kind: ids.kind("pi.things.pi"),
 				name: "Root",
-				things: [{ thing: panel, kind: Panel.name, name: "GitHub Sync", ticks: ["read", "setup"] }],
+				things: [{ thing: panel, kind: Panel.name, name: "Git Sync", ticks: ["read", "setup"] }],
 			},
 			serve: [
 				standIn(Panel, () => ({
@@ -73,7 +73,7 @@ it("localizes the dashboard in place, filters clones and refreshes on demand", a
 				})),
 			],
 			builtIns: ["things", "transcript", "mentions", "preferences"],
-			facets: [{ name: "edikabe.github-sync", facet: web }],
+			facets: [{ name: "edikabe.git-sync", facet: web }],
 			address: `/w/${pi}/t/${panel}?view=${Dashboard}`,
 		},
 		context,
@@ -189,7 +189,7 @@ it("groups only visible clones, preserves their details and counts, and switches
 				workspace: pi,
 				kind: ids.kind("pi.things.pi"),
 				name: "Root",
-				things: [{ thing: panel, kind: Panel.name, name: "GitHub Sync", ticks: ["read"] }],
+				things: [{ thing: panel, kind: Panel.name, name: "Git Sync", ticks: ["read"] }],
 			},
 			serve: [
 				standIn(Panel, () => ({
@@ -233,7 +233,7 @@ it("groups only visible clones, preserves their details and counts, and switches
 				})),
 			],
 			builtIns: ["things", "transcript", "mentions", "preferences"],
-			facets: [{ name: "edikabe.github-sync", facet: web }],
+			facets: [{ name: "edikabe.git-sync", facet: web }],
 			address: `/w/${pi}/t/${panel}?view=${Dashboard}`,
 		},
 		context,
