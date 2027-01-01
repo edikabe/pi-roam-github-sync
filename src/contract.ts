@@ -69,15 +69,22 @@ const V5Snapshot = obj(snapshotFields);
 // Versions 6 and 7 share a result; v7 adds the viewing session argument.
 const v6Fields = { ...snapshotFields, following: opt(bool()) };
 const V6Snapshot = obj(v6Fields);
-const Worktree = obj({
+const treeFields = {
 	path: str(),
 	main: bool(),
 	branch: opt(str()),
 	sha: opt(str()),
 	modified: opt(int()),
 	untracked: opt(int()),
+};
+const v8Row = { ...localFields, boardMissing: opt(bool()), worktrees: opt(arr(obj(treeFields))) };
+const V8Snapshot = obj({ ...v6Fields, rows: arr(obj(v8Row)) });
+const Worktree = obj({ ...treeFields, prunable: opt(bool()), locked: opt(bool()) });
+const ExtendedRow = obj({
+	...v8Row,
+	worktrees: opt(arr(Worktree)),
+	localHeads: opt(arr(obj({ name: str(), date: str(), sha: str() }))),
 });
-const ExtendedRow = obj({ ...localFields, boardMissing: opt(bool()), worktrees: opt(arr(Worktree)) });
 export const Snapshot = obj({ ...v6Fields, rows: arr(ExtendedRow) });
 export type Line = Static<typeof Branch>;
 export type Repo = Static<typeof ExtendedRow>;
@@ -116,4 +123,5 @@ const V7 = V6.evolve((e) =>
 	e.args("inspect", obj({ force: opt(bool()), full: opt(bool()), local: opt(bool()), session: opt(SessionId) })),
 );
 
-export const Panel = V7.evolve((e) => e.result("inspect", Snapshot));
+const V8 = V7.evolve((e) => e.result("inspect", V8Snapshot));
+export const Panel = V8.evolve((e) => e.result("inspect", Snapshot));

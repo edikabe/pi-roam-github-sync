@@ -191,9 +191,13 @@ function Inventory({
 			(!scannedOnly || inScannedFolders(r, report.roots)) &&
 			(!hideArchived || !r.archived) &&
 			(!visibility || r.private === (visibility === "private")) &&
-			[r.name, r.path, ...r.branches.map((b) => b.name)].some((x) =>
-				x?.toLowerCase().includes(query.trim().toLowerCase()),
-			),
+			[
+				r.name,
+				r.path,
+				...r.branches.map((b) => b.name),
+				...(r.localHeads ?? []).map((b) => b.name),
+				...(r.worktrees ?? []).flatMap((tree) => [tree.branch, tree.path]),
+			].some((x) => x?.toLowerCase().includes(query.trim().toLowerCase())),
 	);
 	const shown = rows.filter((r) => matches(r, filter));
 	return (

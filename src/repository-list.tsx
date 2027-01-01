@@ -1,10 +1,12 @@
 import { useMessages } from "@earendil-works/pi-roam/v1/web";
 import { type MouseEvent, type ReactNode, useId, useState } from "react";
-import type { Line, Repo, Report, State } from "./contract.ts";
+import { CheckoutDetails } from "./checkout-details.tsx";
+import type { Repo, Report } from "./contract.ts";
 import styles from "./dashboard.module.css";
 import { messages } from "./messages.ts";
 import { cloneCounts, inRoot, summary } from "./presentation.ts";
 import { columns, fileCount, nextOrder, type Order, sortedResults } from "./sorting.ts";
+import { Badge, LocalFiles } from "./status.tsx";
 import { Switchboard } from "./switchboard-action.tsx";
 
 export function RepositoryList({
@@ -85,7 +87,12 @@ function SortHeading({ order, onOrder }: { order: Order; onOrder: (order: Order)
 // Delegate to the existing keyboard-accessible disclosure button, not a second focus target.
 function expandFromRow(event: MouseEvent<HTMLDivElement>) {
 	const { currentTarget: row, target } = event;
-	if (event.defaultPrevented || event.button !== 0 || !(target instanceof Element) || target.closest("a,button"))
+	if (
+		event.defaultPrevented ||
+		event.button !== 0 ||
+		!(target instanceof Element) ||
+		target.closest("a,button,[data-actions]")
+	)
 		return;
 	const selection = row.ownerDocument.getSelection();
 	if (selection && !selection.isCollapsed && selection.anchorNode && row.contains(selection.anchorNode)) return;
@@ -116,11 +123,13 @@ function CloneGroup({ rows, login }: { rows: Repo[]; login: string }) {
 					{files !== undefined && files > 0 && <span>{t("fileCount", files)}</span>}
 					{changed ? t("changedClones", changed) : files === undefined ? "—" : t("clean")}
 				</div>
-				<Expand expanded={expanded} id={id} onClick={() => toggle(!expanded)} label={first.name}>
-					{t(expanded ? "hideBranches" : "showBranches")}
-				</Expand>
+				<div className={styles.actions} data-actions>
+					<PluginActions rows={rows} />
+					<Expand expanded={expanded} id={id} onClick={() => toggle(!expanded)} label={first.name}>
+						{t(expanded ? "hideBranches" : "showBranches")}
+					</Expand>
+				</div>
 			</div>
-			<PluginActions rows={rows} />
 			<section className={styles.detail} aria-label={t("branchesOf", first.name)} id={id} hidden={!expanded}>
 				{expanded && <BranchDetails rows={rows} />}
 			</section>
@@ -133,7 +142,12 @@ function Identity({ row, login, path, children }: { row: Repo; login: string; pa
 	return (
 		<div className={styles.identity}>
 			{row.private === undefined ? (
-				<strong>{row.name}</strong>
+				<strong>
+					{row.worktrees
+						?.find((tree) => tree.main)
+						?.path.split("/")
+						.at(-1) ?? row.name}
+				</strong>
 			) : (
 				<a href={`https://github.com/${login}/${row.name}`} target="_blank" rel="noreferrer">
 					{row.name} <span aria-hidden="true">↗</span>
@@ -196,8 +210,11 @@ function Repository({ row, login, path, filter }: { row: Repo; login: string; pa
 	const { t } = useMessages(messages);
 	const [expanded, toggle] = useState(false);
 	const id = useId();
-	const { state, branch } = summary(row, filter);
 	const active = row.branches.find((b) => b.active);
+	const { state, branch } =
+		row.worktrees?.length && !filter && active && !row.status
+			? { state: active.state, branch: active }
+			: summary(row, filter);
 	const name = active?.name ?? branch?.name;
 	return (
 		<article className={styles.item} aria-label={row.name}>
@@ -235,11 +252,18 @@ function Repository({ row, login, path, filter }: { row: Repo; login: string; pa
 					{state === "cloud" && !branch && <small>{t("empty")}</small>}
 				</div>
 				<LocalFiles row={row} />
-				{(row.path || branch) && (
-					<Expand label={t("details", row.name)} expanded={expanded} id={id} onClick={() => toggle(!expanded)} />
-				)}
+				<div className={styles.actions} data-actions>
+					<PluginActions rows={[row]} />
+					{(row.path || branch) && (
+						<Expand
+							label={t("details", row.name)}
+							expanded={expanded}
+							id={id}
+							onClick={() => toggle(!expanded)}
+						/>
+					)}
+				</div>
 			</div>
-			{row.plugin && <Switchboard key={row.plugin} plugin={row.plugin} boardMissing={row.boardMissing} />}
 			<div hidden={!expanded} className={styles.detail} id={id}>
 				{expanded && <BranchDetails rows={[row]} />}
 			</div>
@@ -258,56 +282,6 @@ function PluginActions({ rows }: { rows: Repo[] }) {
 	));
 }
 
-function Worktrees({ trees }: { trees: NonNullable<Repo["worktrees"]> }) {
-	const { t } = useMessages(messages);
-	const id = useId();
-	return (
-		<section className={styles.worktrees} aria-labelledby={id}>
-			<h4 id={id}>{t("worktrees")}</h4>
-			{trees.map((tree) => {
-				const stage =
-					tree.branch === "integration"
-						? "TEST"
-						: tree.branch === "main" || tree.branch === "master"
-							? "PROD"
-							: tree.branch
-								? "DEV"
-								: undefined;
-				return (
-					<div key={tree.path} className={styles.tree}>
-						{stage && <span className={styles.badge}>{stage}</span>}
-						<code>{tree.branch ?? t("detached")}</code>
-						{tree.main && <small>{t("primaryTree")}</small>}
-						<span>
-							{t("commitSha")} <code title={tree.sha}>{tree.sha?.slice(0, 8) ?? "—"}</code>
-						</span>
-						<LocalFiles row={tree} />
-						<code className={styles.path}>{tree.path}</code>
-					</div>
-				);
-			})}
-		</section>
-	);
-}
-
-function LocalFiles({ row }: { row: Pick<Repo, "modified" | "untracked"> }) {
-	const { t } = useMessages(messages);
-	return (
-		<div className={styles.files} data-dirty={!!(row.modified || row.untracked)}>
-			{row.modified || row.untracked ? (
-				<>
-					{!!row.modified && <span>{t("modified", row.modified)}</span>}
-					{!!row.untracked && <span>{t("untracked", row.untracked)}</span>}
-				</>
-			) : row.modified !== undefined ? (
-				t("clean")
-			) : (
-				"—"
-			)}
-		</div>
-	);
-}
-
 function BranchDetails({ rows }: { rows: Repo[] }) {
 	const { t } = useMessages(messages);
 	return (
@@ -320,51 +294,9 @@ function BranchDetails({ rows }: { rows: Repo[] }) {
 							{rows.length > 1 && <LocalFiles row={row} />}
 						</div>
 					)}
-					{!!row.worktrees?.length && <Worktrees trees={row.worktrees} />}
-					{row.branches.length > 0 && (
-						<>
-							<div className={styles.columns}>
-								<span>{t("branch")}</span>
-								<span>{t("state")}</span>
-								<span>{t("lastCommit")}</span>
-							</div>
-							{row.branches.map((b) => (
-								<div key={b.name} className={styles.branch}>
-									<code data-active={b.active} title={b.active ? t("active") : undefined}>
-										{b.active ? "● " : ""}
-										{b.name}
-									</code>
-									<Badge state={b.state} line={b} />
-									<CommitDate date={b.date} />
-								</div>
-							))}
-						</>
-					)}
+					<CheckoutDetails row={row} />
 				</div>
 			))}
-			{rows.some((row) => row.branches.some((b) => b.ahead || b.behind)) && (
-				<div className={styles.sub}>{t("legend")}</div>
-			)}
 		</>
-	);
-}
-
-function Badge({ state, line }: { state: State; line?: Line }) {
-	const { t } = useMessages(messages);
-	return (
-		<span className={styles.badge} data-state={state}>
-			{t(state)}
-			{line?.ahead ? ` ↑${t("count", line.ahead)}` : ""}
-			{line?.behind ? ` ↓${t("count", line.behind)}` : ""}
-		</span>
-	);
-}
-function CommitDate({ date }: { date?: string }) {
-	const { t } = useMessages(messages);
-	if (!date || Number.isNaN(Date.parse(date))) return <span>{date ?? "—"}</span>;
-	return (
-		<time title={t("commitTime", date)} dateTime={date}>
-			{t("commitDate", date)}
-		</time>
 	);
 }

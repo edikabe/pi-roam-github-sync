@@ -57,7 +57,7 @@ it("does not present an all-zero SHA for an unborn branch", async (t) => {
 	assert.deepEqual(await listWorktrees(main), [{ main: true, path: main, branch: "main", modified: 0, untracked: 0 }]);
 });
 
-it("ignores stale paths, replacement repositories and copied git pointers", async (t) => {
+it("reports prunable registrations but ignores replacement repositories and copied git pointers", async (t) => {
 	const { dir, main, git } = await sandbox(t);
 	git("commit", "--allow-empty", "-qm", "initial");
 	const linked = join(dir, "linked");
@@ -71,10 +71,14 @@ it("ignores stale paths, replacement repositories and copied git pointers", asyn
 	await rm(missing, { recursive: true });
 	await rm(linked, { recursive: true });
 	execFileSync("git", ["init", "-qb", "unrelated", linked]);
+	const trees = await listWorktrees(main);
 	assert.deepEqual(
-		(await listWorktrees(main)).map((tree) => tree.path),
-		[main],
+		trees.map((t) => t.path),
+		[main, missing],
 	);
+	assert.equal(trees[1].prunable, true);
+	assert.equal(trees[1].modified, undefined);
+	assert.match(git("worktree", "list", "--porcelain"), /prunable/);
 });
 
 it("keeps verified branch metadata without inventing clean counts when status fails", async (t) => {
@@ -85,4 +89,17 @@ it("keeps verified branch metadata without inventing clean counts when status fa
 	await writeFile(join(main, ".git", "worktrees", "linked", "index"), "corrupt");
 	const [, tree] = await listWorktrees(main);
 	assert.deepEqual(tree, { main: false, path: linked, branch: "feature/test", sha: git("rev-parse", "HEAD") });
+});
+
+it("identifies locked worktrees without proposing cleanup", async (t) => {
+	const { dir, main, git } = await sandbox(t);
+	git("commit", "--allow-empty", "-qm", "base");
+	const linked = join(dir, "held");
+	git("worktree", "add", "-qb", "held", linked);
+	git("worktree", "lock", linked);
+	const [, held] = await listWorktrees(main);
+	assert.equal(held.locked, true);
+	assert.equal(held.prunable, undefined);
+	await rm(linked, { recursive: true });
+	assert.equal((await listWorktrees(main)).length, 1);
 });

@@ -43,6 +43,7 @@
 - [x] Offer an optional Switchboard card request for recognized plugins in a session.
 - [x] Expand from the whole summary row and visually separate branch details.
 - [x] List registered worktrees and show Switchboard on plugin summaries, including linked checkouts.
+- [x] Split branches and worktrees into linked tabs, dock Switchboard, and identify stale registrations without deletion.
 - [ ] Validate worktree details and the collapsed Switchboard action with Julien.
 - [x] Validate the compact local dashboard and Switchboard request on `5bf4236`.
 - [x] Follow the main conversation’s checkout in both session panels and a single shared project panel, preserving manual folders and isolating simultaneous views (validated on `d54f9b1`).

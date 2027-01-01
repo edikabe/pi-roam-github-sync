@@ -42,10 +42,25 @@ async function panelRoot(workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) {
 	const paths = await foldersNow(await ctx.get(PlaceFoldersOf, { workspace, machine: machine as MachineId }), ctx);
 	return paths.length === 1 ? repositoryRoot(paths[0]) : undefined;
 }
+function v8(report: Report) {
+	return {
+		...report,
+		rows: report.rows.map(({ localHeads: _heads, worktrees, ...row }) =>
+			worktrees
+				? {
+						...row,
+						worktrees: worktrees
+							.filter((tree) => !tree.prunable)
+							.map(({ locked: _locked, prunable: _prunable, ...tree }) => tree),
+					}
+				: row,
+		),
+	};
+}
 function v6(report: Report) {
 	return {
 		...report,
-		rows: report.rows.map(({ worktrees: _trees, boardMissing, plugin, ...row }) =>
+		rows: report.rows.map(({ worktrees: _trees, localHeads: _heads, boardMissing, plugin, ...row }) =>
 			plugin && !boardMissing ? { ...row, plugin } : row,
 		),
 	};
@@ -78,6 +93,7 @@ export function server(scan: (roots: string[], limited?: boolean, local?: boolea
 				5: { methods: { inspect: { args: (args) => args, result: v5 } } },
 				6: { methods: { inspect: { args: (args) => args, result: v6 } } },
 				7: { methods: { inspect: { result: v6 } } },
+				8: { methods: { inspect: { result: v8 } } },
 			},
 			implement: ({ caller, self, thing, workspace }) => {
 				const runtime = self.registry(ServerRuntime);

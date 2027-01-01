@@ -9,6 +9,8 @@ export type Worktree = {
 	modified?: number;
 	untracked?: number;
 	main: boolean;
+	locked?: boolean;
+	prunable?: boolean;
 };
 
 // A stale registration can now point at another clone or a subfolder of a checkout.
@@ -38,10 +40,11 @@ function parseList(raw: string) {
 	const trees: Worktree[] = [];
 	for (const [index, record] of raw.split("\0\0").entries()) {
 		const [header, ...fields] = record.split("\0");
-		if (!header.startsWith("worktree ") || fields.includes("bare") || fields.some((f) => /^prunable( |$)/.test(f)))
-			continue;
+		if (!header.startsWith("worktree ") || fields.includes("bare")) continue;
 		const tree: Worktree = { path: header.slice(9), main: index === 0 };
 		for (const field of fields) {
+			if (/^locked( |$)/.test(field)) tree.locked = true;
+			if (/^prunable( |$)/.test(field)) tree.prunable = true;
 			if (field.startsWith("branch refs/heads/")) tree.branch = field.slice("branch refs/heads/".length);
 			if (field.startsWith("HEAD ") && !/^HEAD 0+$/.test(field)) tree.sha = field.slice(5);
 		}
@@ -58,9 +61,22 @@ export async function listWorktrees(
 	const common = (await git(root, "rev-parse", "--path-format=absolute", "--git-common-dir")).replace(/\n$/, "");
 	const trees = parseList(await git(root, "worktree", "list", "--porcelain", "-z"));
 	const current = trees.find((tree) => tree.path === root);
-	if (!current || !(await verified(current, common))) return [];
+	if (!current || current.prunable || !(await verified(current, common))) return [];
 	const result: Worktree[] = [];
 	for (const tree of trees) {
+		// Only report a missing registration when Git agrees and the directory is actually absent.
+		if (tree.prunable) {
+			if (
+				!tree.main &&
+				!tree.locked &&
+				(await lstat(tree.path).then(
+					() => false,
+					(err) => err.code === "ENOENT",
+				))
+			)
+				result.push(tree);
+			continue;
+		}
 		if (tree !== current && !(await verified(tree, common).catch(() => false))) continue;
 		const status = tree === current && known ? known : await readStatus(tree.path).catch(() => undefined);
 		if (status) {

@@ -13,8 +13,8 @@ function Disabled({ reason }: { reason: "switchMissing" | "switchCardMissing" | 
 	const id = useId();
 	return (
 		<div className={styles.switchboard}>
-			<button type="button" disabled aria-describedby={id}>
-				⇄ {t("openSwitch")}
+			<button type="button" disabled aria-label={t("openSwitch")} title={t(reason)} aria-describedby={id}>
+				⇄ <span>Switchboard</span>
 			</button>
 			<small id={id}>{t(reason)}</small>
 		</div>
@@ -48,8 +48,8 @@ function Request({ session, plugin }: { session: SessionId; plugin: string }) {
 			{state === "sent" ? (
 				<output>{t("sentSwitch")}</output>
 			) : state === "closed" ? (
-				<button type="button" onClick={() => set("confirm")}>
-					⇄ {t("openSwitch")}
+				<button type="button" aria-label={t("openSwitch")} title={t("openSwitch")} onClick={() => set("confirm")}>
+					⇄ <span>Switchboard</span>
 				</button>
 			) : (
 				<>

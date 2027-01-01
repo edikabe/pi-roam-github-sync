@@ -443,6 +443,7 @@ it("shows gated Switchboard requests on summaries and localizes worktrees withou
 										{ path: "/repos/dev", main: false, branch: "feat/ui", modified: 1, untracked: 2 },
 										{ path: "/repos/release", main: false, branch: "main" },
 										{ path: "/repos/detached", main: false, sha: "1234" },
+										{ path: "/repos/gone", main: false, prunable: true, branch: "gone" },
 									],
 								},
 								{ name: "other", path: "/repos/other", branches: [], plugin: "edikabe.other" },
@@ -476,14 +477,19 @@ it("shows gated Switchboard requests on summaries and localizes worktrees withou
 		assert.equal(show.getAttribute("aria-expanded"), "false");
 		assert.equal(screen.queryByText("Worktrees"), null);
 		await user.click(show);
+		screen.getByRole("tab", { name: /Branches/, selected: true });
+		await user.click(screen.getByRole("button", { name: "Show worktree /repos/dev" }));
+		screen.getByRole("tab", { name: /Worktrees/, selected: true });
+		await user.click(screen.getByRole("button", { name: "Show branch feat/ui" }));
+		screen.getByRole("tab", { name: /Branches/, selected: true });
+		await user.click(screen.getByRole("tab", { name: /Worktrees/ }));
 		const trees = within(screen.getByRole("region", { name: "Worktrees" }));
 		for (const label of [
 			"TEST",
 			"PROD",
 			"DEV",
-			"Main worktree",
-			"feat/ui",
-			"/repos/dev",
+			"· Main worktree",
+			"↳ feat/ui",
 			"Detached HEAD",
 			"1 modified file",
 			"2 untracked files",
@@ -491,6 +497,9 @@ it("shows gated Switchboard requests on summaries and localizes worktrees withou
 		])
 			trees.getByText(label);
 		assert.equal(trees.getByTitle(sha).textContent, sha.slice(0, 8));
+		await user.click(trees.getByText("Missing folder · review cleanup"));
+		trees.getByText("git worktree prune --dry-run --verbose");
+		assert.equal(trees.queryByRole("button", { name: "Show branch gone" }), null);
 		page.behavior.setLanguage("fr");
 		await screen.findByRole("region", { name: "Arbres de travail" });
 		trees.getByText("HEAD détachée");

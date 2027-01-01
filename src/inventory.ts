@@ -101,7 +101,7 @@ export async function inventory(roots: string[] = [], limited?: boolean, offline
 			: await discoverRoots(roots);
 	const errors: Repo[] = local.failed.map((path) => ({ path, name: basename(path), status: "error", branches: [] }));
 	const clones: Clone[] = [];
-	const trees = new Map<string, Repo["worktrees"]>();
+	const trees = new Map<string, Pick<Repo, "worktrees" | "localHeads">>();
 	const identities = new Map<string, number>();
 	const rowsOffline: Repo[] = [];
 	const remaining = local.paths.values();
@@ -110,10 +110,12 @@ export async function inventory(roots: string[] = [], limited?: boolean, offline
 			try {
 				const clone = await inspectLocal(path);
 				const worktrees = await listWorktrees(path, clone).catch(() => []);
-				if (offline) rowsOffline.push({ ...(await localRow(clone, identities)), worktrees });
+				// Include every local branch for navigation, without changing summary priority or asking GitHub for more comparisons.
+				const localHeads = Array.from(clone.heads, ([name, { date, sha }]) => ({ name, date, sha }));
+				if (offline) rowsOffline.push({ ...(await localRow(clone, identities)), worktrees, localHeads });
 				else {
 					clones.push(clone);
-					trees.set(path, worktrees);
+					trees.set(path, { worktrees, localHeads });
 				}
 			} catch {
 				errors.push({ path, name: basename(path), status: "error", branches: [] });
@@ -138,7 +140,7 @@ export async function inventory(roots: string[] = [], limited?: boolean, offline
 	if (limited && match)
 		clones[0] = { ...clones[0], urls: [{ owner: account.login.toLowerCase(), name: match.name.toLowerCase() }] };
 	const rows = await combine(account, clones);
-	for (const row of rows) if (row.path) row.worktrees = trees.get(row.path);
+	for (const row of rows) if (row.path) Object.assign(row, trees.get(row.path));
 	rows.push(...errors);
 	rows.sort((a, b) => a.name.localeCompare(b.name) || (a.path ?? "").localeCompare(b.path ?? ""));
 	return {

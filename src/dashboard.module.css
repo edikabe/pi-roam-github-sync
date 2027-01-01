@@ -535,52 +535,160 @@
 	gap: 6px;
 	flex-wrap: wrap;
 }
+.list:has(.switchboard) {
+	--action: 172px;
+}
+.actions,
 .switchboard,
-.tree {
+.tabs {
 	display: flex;
 	align-items: center;
+	gap: 6px;
 	flex-wrap: wrap;
-	gap: 4px 10px;
-	font-size: 12px;
-	color: var(--muted);
 }
-.switchboard {
-	padding: 0 12px 10px;
+.actions {
+	justify-content: flex-end;
+	min-width: 0;
+}
+.actions .expand {
+	width: 32px;
+	height: 32px;
+	flex: none;
+}
+.actions .branchToggle {
+	font-size: 0;
+	gap: 0;
+	min-height: 32px;
+	padding: 5px;
 }
 .switchboard button {
-	padding: 4px 8px;
-	color: var(--main);
+	padding: 5px 8px;
+	min-height: 32px;
 }
 .switchboard button:disabled {
 	cursor: not-allowed;
+	color: var(--muted);
+}
+.switchboard small,
+.switchboard output {
+	font-size: 11px;
+	color: var(--muted);
+}
+.row:has(.switchboard p) .actions,
+.row:has(.switchboard small) .actions,
+.row:has(.actions > div + div) .actions {
+	grid-column: 1 / -1;
+	justify-content: space-between;
+	margin-top: 8px;
+	flex-wrap: nowrap;
 }
 .switchboard p {
-	flex-basis: 100%;
-	margin: 0 0 4px;
-	color: var(--main);
-}
-.worktrees {
-	border-bottom: 1px solid var(--line);
-}
-.worktrees h4 {
-	margin: 10px 0 0;
 	font-size: 13px;
+	margin: 0;
+	flex-basis: 100%;
+}
+.tabs {
+	border-bottom: 1px solid var(--line);
+	margin: 4px 0 6px;
+}
+.tabs button,
+.dashboard .association {
+	font-size: 12px;
+	border: 0;
+	background: transparent;
+	color: var(--muted);
+	padding: 7px 8px;
+	border-radius: 0;
+}
+.tabs button {
+	border-bottom: 2px solid transparent;
+}
+.tabs button[aria-selected="true"] {
+	border-color: var(--semantic-color-text-link);
+	color: var(--main);
+	font-weight: 600;
+}
+.tabs span {
+	margin-inline-start: 5px;
+	font-variant-numeric: tabular-nums;
+}
+.dashboard .association {
+	display: block;
+	color: var(--semantic-color-text-link);
+	padding: 2px 0;
+	text-align: start;
+	overflow-wrap: anywhere;
+	max-width: 100%;
+}
+.dashboard .association:hover {
+	text-decoration: underline;
 }
 .tree {
-	padding: 8px 0;
+	display: grid;
+	grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
+	align-items: center;
+	gap: 8px;
+	font-size: 13px;
+	padding: 7px 2px;
+}
+.tree summary {
+	cursor: pointer;
+	font-weight: 550;
+}
+.tree small,
+.tree code {
+	font-size: 12px;
+	color: var(--muted);
+	font-weight: 400;
+}
+.tree .stage {
+	background: var(--soft);
+	border-radius: 5px;
+	padding: 2px 5px;
+	color: var(--main);
 }
 .tree + .tree {
 	border-top: 1px solid var(--line);
 }
-.tree code {
-	user-select: text;
-	color: var(--main);
-}
-.tree .path {
-	flex-basis: 100%;
-	margin: 0;
-	color: var(--muted);
-}
 .tree .files {
-	margin-inline-start: auto;
+	justify-self: end;
+	text-align: end;
+}
+.tree .stale {
+	color: var(--semantic-color-text-link);
+}
+.tree[data-target="true"],
+.branch[data-target="true"] {
+	background: color-mix(in srgb, var(--semantic-color-text-link) 10%, transparent);
+	outline: 1px solid var(--semantic-color-text-link);
+	border-radius: 5px;
+}
+@container (max-width: 740px) {
+	.list:has(.switchboard) {
+		--action: 74px;
+	}
+	.switchboard button span {
+		display: none;
+	}
+	.actions .branchToggle {
+		margin: 0;
+	}
+}
+@container (max-width: 620px) {
+	.list:has(.switchboard) :is(.row, .head) {
+		grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 74px;
+	}
+	.tree {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+	.tree .files {
+		grid-column: 1 / -1;
+		justify-self: start;
+		display: flex;
+		gap: 6px;
+	}
+	.actions {
+		grid-column: 3;
+		grid-row: 1;
+	}
 }

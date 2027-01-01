@@ -8,6 +8,9 @@
 - **EN:** Inspect registered worktrees and request a Switchboard card from the repository summary, including from linked checkouts.
 - **FR :** Consultation des worktrees et demande de carte Switchboard depuis le résumé du dépôt, y compris depuis une copie liée.
 
+- **EN:** Navigate between branches and worktrees in separate tabs. Review stale registrations without deletion.
+- **FR :** Navigation entre branches et worktrees dans deux onglets. Vérification des références obsolètes sans suppression.
+
 ## Unreleased / À venir
 
 - **EN:** A single project panel can follow each session’s local checkout independently. Save folders to pin them or use defaults to resume following.
