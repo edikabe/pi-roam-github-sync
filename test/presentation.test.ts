@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 import type { Repo } from "../src/contract.ts";
-import { dirty, inScannedFolders, matches, summary } from "../src/presentation.ts";
+import { cloneCounts, dirty, groupByRepository, inScannedFolders, matches, summary } from "../src/presentation.ts";
 
 it("shows the most important difference without masking other branches in filters", () => {
 	const row: Repo = {
@@ -41,4 +41,47 @@ it("limits the view to detected repositories across all scan roots, regardless o
 	assert.ok(!inScannedFolders({ ...clone, status: "error" }, roots));
 	assert.ok(!inScannedFolders({ ...clone, path: "/code-other/app" }, roots));
 	assert.ok(!inScannedFolders(clone, []));
+});
+
+it("groups matched clones by account repository in first-visible order, not by folder", () => {
+	const urgent: Repo = {
+		name: "Demo",
+		path: "/a/first",
+		private: false,
+		branches: [{ name: "dev", active: true, state: "behind" }],
+	};
+	const clean: Repo = {
+		...urgent,
+		name: "demo",
+		path: "/b/other",
+		branches: [{ name: "main", active: true, state: "sync" }],
+	};
+	const privateClone = { ...clean, name: "other", private: true, path: "/a/other", untracked: 1 };
+	const copy = { ...privateClone, path: "/b/copy" };
+	const rows = [urgent, privateClone, copy, clean];
+	assert.deepEqual(groupByRepository(rows), [
+		[urgent, clean],
+		[privateClone, copy],
+	]);
+	assert.deepEqual(groupByRepository(rows.filter((row) => matches(row, "sync"))), [[privateClone, copy], [clean]]);
+	assert.deepEqual(groupByRepository([]), []);
+	assert.deepEqual(cloneCounts([urgent, clean]), { attention: 1, changed: 0 });
+	assert.deepEqual(cloneCounts([privateClone, copy]), { attention: 0, changed: 2 });
+});
+
+it("keeps unrelated namesakes, missing clones and unreadable paths separate", () => {
+	const rows: Repo[] = [
+		{ name: "demo", private: false, status: "cloud", branches: [] },
+		...(["local", "external", "unmatched", "error"] as const).map((status) => ({
+			name: "demo",
+			path: `/${status}/demo`,
+			status,
+			branches: [],
+		})),
+		{ name: "demo", status: "local", path: "/other/demo", branches: [] },
+	];
+	assert.deepEqual(
+		groupByRepository(rows),
+		rows.map((row) => [row]),
+	);
 });

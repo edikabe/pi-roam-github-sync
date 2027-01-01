@@ -16,11 +16,17 @@ Le tableau de bord suit la langue choisie dans Pi Roam ou, à défaut, celle de 
 2. Dans Pi Roam → Plugins → Ajouter un plugin, saisir `git:github.com/edikabe/pi-roam-github-sync`. Pour le développement, utiliser le dossier local à la place. Ne pas installer les deux sources. Demander « Crée un panneau GitHub Sync ». Seul un propriétaire humain de Pi disposant des droits du panneau peut interroger le compte. L’outil agent `make` ne lit pas les dépôts.
 3. Ouvrir le panneau, cliquer sur un compteur ou filtrer par état, visibilité, nom, chemin ou branche. Changer d’onglet dans le même volet conserve la recherche et les filtres. Le dernier relevé réussi est réutilisé en mémoire pendant deux minutes, même entre fenêtres. Passé ce délai, le retour sur le panneau relance la vérification. **Actualiser** ignore le cache, par exemple après un changement de compte `gh`. Pas de tâche en arrière-plan.
 
+## Mémorisation de la vue
+
+Sous la recherche et les filtres, clique sur la case ou le libellé de **Dans les dossiers analysés uniquement**, **Masquer les archives** ou **Grouper par dépôt** pour changer l’option. Dans un volet étroit, les options s’empilent et le menu de tri reste à côté du nombre de résultats ou juste en dessous.
+
+GitHub Sync conserve dans ce navigateur le texte de recherche, l’état, le dossier sélectionné, la visibilité, les deux cases de filtrage, le tri et le regroupement. Tu retrouves ces choix à la réouverture du même panneau avec les mêmes comptes Pi et GitHub. Si le dossier n’est plus proposé ou si le sélecteur est masqué, ce filtre est ignoré. **Réinitialiser la vue** efface ces choix sans modifier les dossiers analysés ni relancer l’analyse. Si le stockage du navigateur est indisponible, la vue fonctionne jusqu’au rechargement.
+
 ## Dossiers analysés
 
 Par défaut, le panneau analyse `~/code/repos` et les dépôts placés directement dans le dossier personnel nommés `dotfiles` ou `.dotfiles`, y compris les variantes comme `dotfiles-common` (suffixe séparé par `-`, `_` ou `.`). Seuls ces noms sont vérifiés pour la présence d’un fichier ou dossier `.git` : pas de parcours récursif de tout le dossier personnel.
 
-En tant que propriétaire de Pi, ouvre **Dossiers analysés** et saisis un dossier de confiance par ligne (32 maximum, chemins absolus ou `~/…`). **Enregistrer et analyser** remplace la liste automatique pour ce panneau. **Par défaut** rétablit la détection. Seuls les réglages des dossiers sont enregistrés, jamais l’inventaire. Aucun fichier n’est déplacé ni supprimé. Le dossier personnel et ses parents sont refusés. Une racine explicite peut être cachée. Les alias et les dossiers imbriqués ne créent pas de doublons ; les clones distincts restent séparés. Utilise **Tous les dossiers** pour filtrer par emplacement.
+En tant que propriétaire de Pi, ouvre **Dossiers analysés** et saisis un dossier de confiance par ligne (32 maximum, chemins absolus ou `~/…`). **Enregistrer et analyser** remplace la liste automatique pour ce panneau. **Par défaut** rétablit la détection. Le panneau enregistre seulement les réglages des dossiers, jamais l’inventaire. Aucun fichier n’est déplacé ni supprimé. Le dossier personnel et ses parents sont refusés. Une racine explicite peut être cachée. Les alias et les dossiers imbriqués ne créent pas de doublons ; les clones distincts restent séparés. Utilise **Tous les dossiers** pour filtrer par emplacement.
 
 Coche **Dans les dossiers analysés uniquement** pour ne voir que les dépôts trouvés sur la machine, y compris ceux sans remote ou absents de la liste GitHub. Les compteurs et les résultats suivent ce filtre sans nouvelle analyse. Le total du compte dans l’en-tête reste inchangé. Décoche la case pour retrouver les dépôts non détectés.
 
@@ -28,7 +34,13 @@ Coche **Dans les dossiers analysés uniquement** pour ne voir que les dépôts t
 
 ## Interpréter le relevé
 
-Le tri **À vérifier en premier** place les erreurs et les divergences en tête. **Nom A–Z** rétablit l’ordre alphabétique. Le badge résume l’écart prioritaire entre branches ou, si tu filtres sur un état précis, la branche qui correspond au filtre. Les changements de fichiers sont indiqués séparément. Déplie la ligne avec le chevron pour voir le chemin local, le détail par branche et les dates.
+Le tri par défaut est **Nom A–Z**, sauf si un autre tri est mémorisé. Clique sur **Dépôt**, **État** ou **Fichiers locaux** pour trier, puis clique à nouveau pour inverser le sens. **État** affiche les problèmes les plus urgents en premier. **Fichiers locaux** additionne les fichiers modifiés et non suivis, du plus grand nombre au plus petit ; les valeurs inconnues restent en fin de liste. Pour un groupe, le tri utilise la priorité la plus élevée ou la somme des fichiers des clones visibles. Le menu de tri propose les six choix, même sur un petit écran. **Réinitialiser la vue** rétablit le tri A–Z.
+
+Le badge résume l’écart prioritaire entre branches ou, si tu filtres sur un état précis, la branche qui correspond au filtre. Les changements de fichiers sont indiqués séparément. Sur un résultat individuel, le chevron affiche le chemin local, le détail par branche et les dates.
+
+**Grouper par dépôt** est coché par défaut. Quand plusieurs clones d’un même dépôt GitHub sont visibles, une seule ligne indique combien sont à vérifier et combien ont des modifications locales. **Voir les branches** ouvre un panneau qui présente, pour chaque clone, le chemin, les fichiers modifiés et les branches analysées (branche active, `main` et `master` si présentes), avec leur état, les écarts de commits et les dates. **Masquer les branches** referme le panneau. Ces actions ne relancent pas l’analyse.
+
+Les filtres s’appliquent avant le regroupement et les compteurs restent individuels. Les dossiers homonymes sans correspondance GitHub restent séparés. Décoche la case pour retrouver la liste à plat. Ce choix est mémorisé ; **Réinitialiser la vue** réactive le regroupement.
 
 - L’en-tête compte les dépôts GitHub du compte personnel actif, y compris forks et archives accessibles à `gh`. Les cartes comptent les lignes : un même dépôt peut avoir plusieurs clones. Les cartes se recoupent : des fichiers en cours de modification ne changent pas la synchronisation des commits.
 - Rapprochement par URL de remote SSH ou HTTPS, pas par nom de dossier. Un clone par chemin et par dépôt personnel associé. Les autres propriétaires ne sont pas interrogés. **Hors compte** inclut les URL non reconnues.

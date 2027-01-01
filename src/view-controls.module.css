@@ -1,0 +1,183 @@
+.controls {
+	--control-height: 42px;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 10px;
+	margin-bottom: 12px;
+}
+.filters,
+.options,
+.toggles,
+.listBar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+.filters {
+	flex-wrap: nowrap;
+}
+.search,
+.choice {
+	position: relative;
+	min-width: 0;
+}
+.search {
+	flex: 2 1 250px;
+}
+.search svg {
+	position: absolute;
+	inset-inline-start: 12px;
+	top: 50%;
+	transform: translateY(-50%);
+	color: var(--muted);
+	pointer-events: none;
+}
+.filters .choice {
+	flex: 1 1 166px;
+}
+.controls :is(button, select, input[type="search"]),
+.toggles label {
+	box-sizing: border-box;
+	min-height: var(--control-height);
+	font-size: 14px;
+}
+.controls .search input[type="search"] {
+	width: 100%;
+	padding-inline-start: 38px;
+}
+.controls .choice select {
+	appearance: none;
+	-webkit-appearance: none;
+	width: 100%;
+	padding-inline: 12px 34px;
+	text-overflow: ellipsis;
+}
+.choice::after {
+	content: "";
+	position: absolute;
+	inset-inline-end: 15px;
+	top: 50%;
+	width: 7px;
+	height: 7px;
+	border-bottom: 1.7px solid currentColor;
+	border-right: 1.7px solid currentColor;
+	transform: translateY(-70%) rotate(45deg);
+	pointer-events: none;
+	color: var(--muted);
+}
+.controls .filters button,
+.toggles label {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	padding: 7px 11px;
+}
+.controls .filters button {
+	justify-content: center;
+}
+.filters button svg {
+	flex: none;
+}
+.options {
+	justify-content: space-between;
+	gap: 8px 14px;
+}
+.toggles {
+	padding: 0;
+	margin: 0;
+	min-inline-size: 0;
+	border: 0;
+}
+.toggles label {
+	border: 1px solid var(--line);
+	border-radius: 8px;
+}
+.toggles label:has(:checked) {
+	background: color-mix(in srgb, var(--semantic-color-background-fill-selected) 20%, transparent);
+}
+.toggles label:hover,
+.toggles label:has(:focus-visible) {
+	border-color: var(--semantic-color-border-information);
+}
+.toggles input[type="checkbox"] {
+	flex: none;
+	width: 19px;
+	height: 19px;
+	margin: 0;
+	cursor: pointer;
+}
+.listBar {
+	min-width: 0;
+	margin-inline-start: auto;
+	gap: 12px;
+}
+.resultCount,
+.sub {
+	font-size: 14px;
+	color: var(--muted);
+}
+.listBar .choice {
+	max-width: 100%;
+}
+@container (max-width: 1050px) {
+	.listBar {
+		flex-basis: 100%;
+		justify-content: space-between;
+	}
+}
+@container (max-width: 960px) {
+	.filters {
+		flex-wrap: wrap;
+	}
+	.search {
+		flex-basis: 100%;
+	}
+	.filters .choice {
+		flex-basis: 0;
+	}
+}
+@container (max-width: 700px) {
+	.controls {
+		--control-height: 44px;
+	}
+	.filters {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.search,
+	.filters button:nth-child(even) {
+		grid-column: 1 / -1;
+	}
+	.toggles label {
+		flex-grow: 1;
+	}
+	.controls :is(select, input[type="search"]) {
+		font-size: 16px;
+	}
+	.listBar .choice {
+		flex: 1 1 224px;
+	}
+}
+@container (max-width: 440px) {
+	.toggles label {
+		flex-basis: 100%;
+	}
+	.toggles {
+		width: 100%;
+	}
+	.controls .choice select {
+		padding-inline: 9px 26px;
+	}
+	.choice::after {
+		inset-inline-end: 11px;
+	}
+	.filters button svg {
+		display: none;
+	}
+}
+@container (max-width: 355px) {
+	.filters {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}

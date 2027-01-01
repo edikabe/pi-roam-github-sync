@@ -5,7 +5,7 @@ import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { pageStandIns, standIn } from "@earendil-works/pi-roam/v1/testing/page";
 import { PageView, usePageView } from "@earendil-works/pi-roam/v1/web";
 import { PaneShown } from "@earendil-works/pi-roam/v1/web/layout";
-import { waitFor } from "@testing-library/dom";
+import { waitFor, within } from "@testing-library/dom";
 import { useState } from "react";
 import { Dashboard, Panel } from "../src/contract.ts";
 import { messages } from "../src/messages.ts";
@@ -173,6 +173,144 @@ it("localizes the dashboard in place, filters clones and refreshes on demand", a
 		await page.screen.findByRole("option", { name: "/projects" }, { timeout: 2000 });
 		assert.deepEqual(saved, ["/repos", "/projects"]);
 		assert.deepEqual(requests, [false, true, false, true, true]);
+		assert.deepEqual(page.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
+
+it("groups only visible clones, preserves their details and counts, and switches language without scanning", async () => {
+	let calls = 0;
+	const pi = ids.workspace("pi"),
+		panel = ids.thing("groups", Panel);
+	const page = await pageStandIns(
+		{
+			tree: {
+				workspace: pi,
+				kind: ids.kind("pi.things.pi"),
+				name: "Root",
+				things: [{ thing: panel, kind: Panel.name, name: "GitHub Sync", ticks: ["read"] }],
+			},
+			serve: [
+				standIn(Panel, () => ({
+					configure: async () => assert.fail("Unexpected scan folder change"),
+					inspect: async () => {
+						calls++;
+						return {
+							login: "demo",
+							total: 2,
+							roots: ["/work", "/home"],
+							time: Date.now(),
+							skipped: 0,
+							rows: [
+								{
+									name: "project",
+									private: false,
+									path: "/home/project",
+									modified: 1,
+									branches: [
+										{ name: "dev", active: true, state: "sync", date: "2026-02-01T10:00:00Z" },
+										{ name: "master", active: false, state: "sync" },
+									],
+								},
+								{
+									name: "alpha",
+									private: true,
+									path: "/work/alpha",
+									modified: 0,
+									branches: [{ name: "main", active: true, state: "ahead", ahead: 1 }],
+								},
+								{
+									name: "project",
+									private: false,
+									path: "/work/project",
+									modified: 0,
+									branches: [{ name: "main", active: true, state: "behind", behind: 2 }],
+								},
+							],
+						};
+					},
+				})),
+			],
+			builtIns: ["things", "transcript", "mentions", "preferences"],
+			facets: [{ name: "edikabe.github-sync", facet: web }],
+			address: `/w/${pi}/t/${panel}?view=${Dashboard}`,
+		},
+		context,
+	);
+	try {
+		page.render(<Page />);
+		const { screen, user } = page;
+		const box = await screen.findByRole("checkbox", { name: "Group by repository", checked: true });
+		await user.click(box);
+		assert.equal(screen.getAllByRole("link", { name: "project" }).length, 2);
+		await user.click(box);
+		screen.getByText("3 results");
+		screen.getByRole("button", { name: "3 Clones" });
+		assert.deepEqual(
+			screen.getAllByRole("link").map((a: HTMLElement) => a.getAttribute("href")),
+			["https://github.com/demo/alpha", "https://github.com/demo/project"],
+		);
+		const order = screen.getByRole("combobox", { name: "Sort order" });
+		const first = () => screen.getAllByRole("article")[0].getAttribute("aria-label");
+		assert.equal(order.value, "name");
+		await user.click(screen.getByRole("button", { name: "Repository", pressed: true }));
+		assert.equal(order.value, "nameDesc");
+		assert.equal(first(), "project");
+		await user.click(screen.getByRole("button", { name: "Status", pressed: false }));
+		assert.equal(order.value, "priority");
+		assert.equal(first(), "project");
+		await user.keyboard("{Enter}");
+		assert.equal(order.value, "priorityReverse");
+		assert.equal(first(), "alpha");
+		screen.getByText("2 clones");
+		screen.getByText("1 file");
+		screen.getByText("1 to review");
+		screen.getByText("1 modified clone");
+		const show = screen.getByRole("button", { name: "Show branches · project", expanded: false });
+		assert.ok(!screen.queryByRole("region", { name: "Branches of project" }));
+		await user.click(show);
+		await user.click(screen.getByRole("button", { name: "Local files" }));
+		assert.equal(order.value, "filesDesc");
+		assert.equal(first(), "project");
+		const details = screen.getByRole("region", { name: "Branches of project" });
+		assert.equal(show.getAttribute("aria-controls"), details.id);
+		const panel = within(details);
+		panel.getByText("/work/project");
+		panel.getByText("/home/project");
+		panel.getByText("● main");
+		panel.getByText("● dev");
+		panel.getByText("master");
+		panel.getByText("Behind ↓2");
+		panel.getByText("1 modified file");
+		panel.getByText("No changes");
+		assert.equal(panel.getAllByText("Last commit").length, 2);
+		assert.equal(details.querySelector("time")?.dateTime, "2026-02-01T10:00:00Z");
+		assert.ok(!panel.queryByText("/work/alpha"));
+		page.behavior.setLanguage("fr");
+		await screen.findByRole("checkbox", { name: "Grouper par dépôt", checked: true });
+		screen.getByRole("region", { name: "Branches de project" });
+		await user.click(screen.getByRole("button", { name: "Fichiers locaux", pressed: true }));
+		assert.equal(order.value, "filesAsc");
+		assert.equal(first(), "alpha");
+		screen.getByText("1 fichier");
+		panel.getByText("En retard ↓2");
+		panel.getByText("1 fichier modifié");
+		screen.getByText("1 à vérifier");
+		screen.getByText("1 clone modifié");
+		await user.click(screen.getByRole("button", { name: "Masquer les branches · project", expanded: true }));
+		assert.ok(!screen.queryByText("/home/project"));
+		screen.getByRole("button", { name: "Voir les branches · project", expanded: false });
+		await user.selectOptions(screen.getByRole("combobox", { name: "Ordre de tri" }), "name");
+		assert.equal(screen.getAllByRole("article")[0].getAttribute("aria-label"), "alpha");
+		await user.click(screen.getByRole("button", { name: "1 Modifiés" }));
+		screen.getByText("1 résultat");
+		screen.getByText("/home/project");
+		screen.getByText("Aucun dépôt n’a plusieurs clones dans ces résultats.");
+		assert.ok(!screen.queryByText("/work/project"));
+		await user.click(box);
+		screen.getByRole("button", { name: "1 Modifiés", pressed: true });
+		assert.equal(calls, 1);
 		assert.deepEqual(page.errors, []);
 	} finally {
 		await page.close(context);

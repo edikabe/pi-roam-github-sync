@@ -1,5 +1,19 @@
 # Changelog / Historique
 
+## [0.2.0] - 2027-01-01
+
+- **EN:** Group filtered clones by GitHub repository by default. Show each clone’s inspected branches, commit differences, dates and local changes in a single expandable panel.
+- **FR :** Regroupement par dépôt GitHub activé par défaut. Un panneau dépliable affiche les branches analysées, les écarts de commits, les dates et les modifications locales de chaque clone.
+
+- **EN:** Restore filters, search text, sort order and grouping from browser storage for each person, panel and GitHub account. Reset the view without rescanning.
+- **FR :** Restauration des filtres, de la recherche, du tri et du regroupement depuis le navigateur, par personne, panneau et compte GitHub. Réinitialisation de la vue sans nouvelle analyse.
+
+- **EN:** Sort the results by repository name (A–Z by default), status priority or local file count in either direction, including grouped results.
+- **FR :** Tri des résultats par dépôt (A–Z par défaut), priorité de l’état ou nombre de fichiers locaux, dans les deux sens, y compris pour les groupes.
+
+- **EN:** Larger, aligned search, filter and sort controls. The three display options now sit together with full clickable labels and stack in narrow panes.
+- **FR :** Recherche, filtres et tri agrandis et alignés. Les trois options d’affichage sont réunies, avec des libellés entièrement cliquables. Elles s’empilent dans les volets étroits.
+
 ## [0.1.0] - 2026-12-29
 
 - **EN:** Read-only personal dashboard: clone matching, active branch and main/master comparison, local changes, filters and manual refresh.

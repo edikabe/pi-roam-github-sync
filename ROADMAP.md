@@ -2,7 +2,7 @@
 
 ## Released versions
 
-See [GitHub Releases](https://github.com/edikabe/pi-roam-github-sync/releases) for verified tags and release dates.
+- [0.1.0](https://github.com/edikabe/pi-roam-github-sync/releases/tag/v0.1.0) (2026-12-29) — Read-only personal inventory, multi-folder clone discovery and a bilingual dashboard.
 
 ## First release scope — 0.1.0
 
@@ -14,14 +14,24 @@ See [GitHub Releases](https://github.com/edikabe/pi-roam-github-sync/releases) f
 - [x] Optional “In scanned folders only” filter for confirmed local repositories across all roots.
 - [x] Manual validation of multiple roots and the scanned-only filter.
 
+## Validated scope — 0.2.0
+
+- [x] Group filtered results by GitHub repository, keeping each clone’s path and status.
+- [x] Enable grouping by default, respect a saved flat view and reveal all visible clones’ inspected branches in one panel.
+- [x] [#7](https://github.com/edikabe/pi-roam-github-sync/issues/7) Remember filters, search, sort order and grouping locally per person, panel and GitHub account. Restore the view on startup.
+- [x] Manual validation by Julien: default grouping, branch panel and restoration of saved filters.
+- [x] Sort the dashboard by repository (A–Z by default), status or local file count in either direction. Remember the choice in grouped and flat views.
+- [x] Enlarge and align the search, filters and sort controls. Keep the three checkboxes together and support narrow dashboard panes.
+- [x] Manual validation by Julien: grouping, saved filters, sorting and responsive controls tested together on `afb94d0`.
+
 ## In progress
 
-No further feature has been scheduled.
+No additional features are scheduled.
 
-## Candidate 0.2.0 (suggestion)
+## Candidates for 0.3.0 (suggestions)
 
 - [ ] [#9](https://github.com/edikabe/pi-roam-github-sync/issues/9) Open a clone in Finder or Pi Roam.
-- [ ] [#7](https://github.com/edikabe/pi-roam-github-sync/issues/7) Favorites and saved view preferences.
+- [ ] [#7](https://github.com/edikabe/pi-roam-github-sync/issues/7) Favorites (remaining scope).
 
 ## Unscheduled ideas
 
