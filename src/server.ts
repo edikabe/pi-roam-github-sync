@@ -11,7 +11,7 @@ import {
 } from "@earendil-works/pi-roam/v1";
 import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
-import { OneThing, OwnerAccess, thingServer, WorkspaceKindOf } from "@earendil-works/pi-roam/v1/server";
+import { OneThing, OwnerAccess, ServerRuntime, thingServer, WorkspaceKindOf } from "@earendil-works/pi-roam/v1/server";
 import { foldersNow, PlaceFoldersOf } from "@earendil-works/pi-roam/v1/server/files";
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
 import { inventoryCache } from "./cache.ts";
@@ -20,6 +20,7 @@ import { inventory } from "./inventory.ts";
 import { messages } from "./messages.ts";
 import { sync } from "./plugin.ts";
 import { repositoryRoot, validateRoots } from "./roots.ts";
+import { labelPlugins } from "./switchboard.ts";
 
 const Folders = sync.thingValue(Panel, "roots", { version: 1, schema: Roots, empty: [] });
 // null identifies a pre-existing panel; [] means a new panel without a unique local repository.
@@ -60,6 +61,7 @@ export function server(scan: (roots: string[], limited?: boolean, local?: boolea
 				4: { methods: { inspect: { args: (args) => args, result: (report) => report } } },
 			},
 			implement: ({ caller, self, thing, workspace }) => {
+				const runtime = self.registry(ServerRuntime);
 				const initial = Initial.at(self, thing);
 				const folders = Folders.at(self, thing);
 				async function requireOwner(ctx: Parameters<typeof folders.update>[1]) {
@@ -70,7 +72,7 @@ export function server(scan: (roots: string[], limited?: boolean, local?: boolea
 						throw forbidden(messages("ownerOnly"), { message: messages.message("ownerOnly") });
 				}
 				return {
-					inspect: async ({ force = false, full = false, local = false }, ctx) => {
+					inspect: async ({ force = false, full = false, local }, ctx) => {
 						await requireOwner(ctx);
 						try {
 							let roots = folders.value.value;
@@ -86,8 +88,13 @@ export function server(scan: (roots: string[], limited?: boolean, local?: boolea
 							const focused = original !== null;
 							const limited =
 								original !== null && roots.length <= 1 && roots[0] === original[0] ? !full : undefined;
+							const report = await inspect(roots, force, limited, local ?? false);
 							return {
-								...(await inspect(roots, force, limited, local)),
+								...report,
+								rows:
+									local === undefined
+										? report.rows
+										: labelPlugins(report.rows, runtime.value.plugins.rows().all),
 								focused,
 								limited: local ? undefined : limited,
 							};

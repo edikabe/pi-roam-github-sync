@@ -267,7 +267,7 @@ it("starts checked on a focused panel, expands on demand and honors a saved opt-
 		const box = await page.screen.findByRole("checkbox", { name: "In scanned folders only", checked: true });
 		assert.equal(page.calls(), 1);
 		await page.user.click(box);
-		await page.screen.findByText("@demo · 2 GitHub repositories");
+		await page.screen.findByTitle("2 GitHub repositories");
 		assert.equal(page.calls(), 2);
 		stored = snapshot();
 	} finally {
@@ -275,10 +275,10 @@ it("starts checked on a focused panel, expands on demand and honors a saved opt-
 	}
 	const next = await open(stored, opts);
 	try {
-		await next.screen.findByText("@demo · 2 GitHub repositories");
+		await next.screen.findByTitle("2 GitHub repositories");
 		const box = next.screen.getByRole("checkbox", { name: "In scanned folders only", checked: false });
 		await next.user.click(box);
-		await next.screen.findByText("@demo · 1 GitHub repository");
+		await next.screen.findByTitle("1 GitHub repository");
 		assert.equal(next.calls(), 3);
 	} finally {
 		await next.close();

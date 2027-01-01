@@ -38,7 +38,7 @@ const rowFields = {
 	status: opt(str<State>()),
 };
 const Row = obj(rowFields);
-const LocalRow = obj({ ...rowFields, group: opt(int()), noRemote: opt(bool()) });
+const LocalRow = obj({ ...rowFields, plugin: opt(str()), group: opt(int()), noRemote: opt(bool()) });
 const fields = { login: str(), time: int(), total: int(), skipped: int(), rows: arr(Row) };
 const Previous = obj({ login: str(), root: str(), time: int(), total: int(), skipped: int(), rows: arr(Row) });
 export const Roots = arr(str({ min: 1, max: 4096 }), { max: 32 });

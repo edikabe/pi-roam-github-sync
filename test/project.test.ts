@@ -62,6 +62,10 @@ esac\n`,
 		const restored = await recovered.inspect!({}, ctx);
 		assert.deepEqual(restored.roots, [folder]);
 		assert.equal(restored.limited, true);
+		const local = await panel.inspect!({ local: true }, ctx);
+		assert.equal(local.login, "");
+		assert.equal(local.rows[0].path, folder);
+		assert.equal(local.rows[0].plugin, undefined);
 		const report = await panel.inspect!({}, ctx);
 		assert.deepEqual(report.roots, [folder]);
 		assert.equal(report.limited, true);

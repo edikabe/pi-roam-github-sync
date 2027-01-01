@@ -1,12 +1,18 @@
 import { isChordError, type MessageData } from "@earendil-works/pi-roam/v1";
 import {
+	CheckIcon,
+	CloudIcon,
+	CloudOffIcon,
+	EditIcon,
 	ErrorLine,
+	FolderIcon,
 	messageOf,
 	type ThingViewProps,
 	useAction,
 	useMe,
 	useMessages,
 	useMessageText,
+	WarningIcon,
 } from "@earendil-works/pi-roam/v1/web";
 import { usePaneShown } from "@earendil-works/pi-roam/v1/web/layout";
 import { useEffect, useEffectEvent, useState } from "react";
@@ -20,6 +26,14 @@ import { RepositoryList } from "./repository-list.tsx";
 import { useFilters } from "./use-filters.ts";
 import { ViewControls } from "./view-controls.tsx";
 
+const icons = {
+	clone: FolderIcon,
+	sync: CheckIcon,
+	attention: WarningIcon,
+	dirty: EditIcon,
+	cloud: CloudIcon,
+	local: CloudOffIcon,
+};
 export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 	const { t, locale } = useMessages(messages);
 	const action = useAction(held);
@@ -79,39 +93,33 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 	return (
 		<div className={styles.dashboard} lang={locale}>
 			<div className={styles.toolbar}>
-				<div>
-					<strong>
-						{report
-							? !report.login
-								? t("localCount", report.total)
-								: `@${report.login} · ${t("repositories", report.total)}`
-							: t("title")}
-					</strong>
-					<div className={styles.sub}>
-						{report ? `${t("locations", report.roots.length)} · ${t("snapshot", report.time)}` : t("localView")}
-					</div>
+				<div className={styles.modes}>
+					{[true, false].map((local) => (
+						<button
+							type="button"
+							key={String(local)}
+							aria-pressed={local === !report?.login}
+							disabled={action.pending || local === !report?.login}
+							onClick={() => refresh(false, undefined, false, local)}
+						>
+							{local ? t("localView") : t("githubView")}
+							{!local && report?.login && <span title={t("repositories", report.total)}> @{report.login}</span>}
+						</button>
+					))}
 				</div>
-				<div className={styles.meta}>
-					<button
-						type="button"
-						disabled={action.pending}
-						onClick={() => refresh(false, undefined, false, !!report?.login)}
-					>
-						{report?.login ? t("localView") : t("githubView")}
-					</button>
-					<button
-						type="button"
-						disabled={action.pending}
-						onClick={() => refresh(true, undefined, report?.limited === false)}
-					>
-						{action.pending ? t("checking") : `↻ ${t("refresh")}`}
-					</button>
-				</div>
+				{setup && report && (
+					<Folders roots={report.roots} busy={action.pending} onSave={(roots) => refresh(true, roots)} />
+				)}
+				<span className={styles.stamp}>{report && t("snapshot", report.time)}</span>
+				<button
+					type="button"
+					disabled={action.pending}
+					onClick={() => refresh(true, undefined, report?.limited === false)}
+				>
+					{action.pending ? t("checking") : `↻ ${t("refresh")}`}
+				</button>
 			</div>
 			{report && !report.login && <p className={styles.sub}>{t("offlineHint")}</p>}
-			{setup && report && (
-				<Folders roots={report.roots} busy={action.pending} onSave={(roots) => refresh(true, roots)} />
-			)}
 			<ErrorLine text={action.error && failure ? messageText(failure) : action.error} />
 			{report && me && (
 				<Inventory
@@ -173,18 +181,22 @@ function Inventory({
 			<div className={styles.cards}>
 				{cards
 					.filter(([key]) => !offline || key !== "cloud")
-					.map(([key, title]) => (
-						<button
-							type="button"
-							key={key}
-							data-filter={key}
-							disabled={scannedOnly && key === "cloud"}
-							aria-pressed={key === filter}
-							onClick={() => update({ filter: key === filter ? "" : key })}
-						>
-							<strong>{t("count", rows.filter((r) => matches(r, key)).length)}</strong> {t(title)}
-						</button>
-					))}
+					.map(([key, title]) => {
+						const Icon = icons[key];
+						return (
+							<button
+								type="button"
+								key={key}
+								data-filter={key}
+								disabled={scannedOnly && key === "cloud"}
+								aria-pressed={key === filter}
+								onClick={() => update({ filter: key === filter ? "" : key })}
+							>
+								<Icon aria-hidden="true" />
+								<strong>{t("count", rows.filter((r) => matches(r, key)).length)}</strong> {t(title)}
+							</button>
+						);
+					})}
 			</div>
 			<ViewControls offline={offline} roots={report.roots} count={shown.length} controls={controls} />
 			<RepositoryList

@@ -5,6 +5,7 @@ import styles from "./dashboard.module.css";
 import { messages } from "./messages.ts";
 import { cloneCounts, dirty, inRoot, summary } from "./presentation.ts";
 import { columns, fileCount, nextOrder, type Order, sortedResults } from "./sorting.ts";
+import { Switchboard } from "./switchboard-action.tsx";
 
 export function RepositoryList({
 	report,
@@ -166,8 +167,8 @@ function Expand({
 			<svg
 				aria-hidden="true"
 				viewBox="0 0 16 16"
-				width="16"
-				height="16"
+				width="20"
+				height="20"
 				fill="none"
 				stroke="currentColor"
 				strokeWidth="1.6"
@@ -215,7 +216,7 @@ function Repository({ row, login, path, filter }: { row: Repo; login: string; pa
 				</Identity>
 				<div className={styles.status}>
 					<Badge state={state} line={branch} />
-					{branch && row.branches.length > 1 && state !== "sync" && <small>{t("onBranch", branch.name)}</small>}
+					{branch && name !== branch.name && <small>{t("onBranch", branch.name)}</small>}
 					{state === "cloud" && !branch && <small>{t("empty")}</small>}
 				</div>
 				<LocalFiles row={row} />
@@ -258,6 +259,7 @@ function BranchDetails({ rows }: { rows: Repo[] }) {
 						<div className={styles.location}>
 							{t("localPath")} <code>{row.path}</code>
 							{rows.length > 1 && <LocalFiles row={row} />}
+							{row.plugin && <Switchboard plugin={row.plugin} />}
 						</div>
 					)}
 					{row.branches.length > 0 && (
@@ -269,7 +271,7 @@ function BranchDetails({ rows }: { rows: Repo[] }) {
 							</div>
 							{row.branches.map((b) => (
 								<div key={b.name} className={styles.branch}>
-									<code>
+									<code data-active={b.active} title={b.active ? t("active") : undefined}>
 										{b.active ? "● " : ""}
 										{b.name}
 									</code>

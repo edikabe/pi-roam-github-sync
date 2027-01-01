@@ -38,6 +38,9 @@
 ## In progress — 0.4.0 · Git Sync
 
 - [x] Start a separate plugin identity (`edikabe.git-sync`) without importing or deleting GitHub Sync panels or browser preferences.
+- [x] Start with offline Git and keep the GitHub account optional (adapted from `7315670`).
+- [x] Compact toolbar, counters and aligned expandable repository details.
+- [x] Offer an optional Switchboard card request for recognized plugins in a session.
 - [ ] Verify a new panel manually and resume local Git testing.
 
 ## Unscheduled ideas

@@ -18,6 +18,10 @@ Le tableau de bord suit la langue choisie dans Pi Roam ou, à défaut, celle de 
 2. Dans Pi Roam → Plugins → Ajouter un plugin, saisir `git:github.com/edikabe/pi-roam-github-sync`. Pour le développement, utiliser le dossier local à la place. Ne pas installer les deux sources. Demander « Crée un panneau Git Sync ». Seul un propriétaire humain de Pi disposant des droits du panneau peut interroger le compte. La création repère la racine Git sans interroger GitHub.
 3. Ouvrir le panneau, cliquer sur un compteur ou filtrer par état, visibilité, nom, chemin ou branche. Changer d’onglet dans le même volet conserve la recherche et les filtres. Le dernier relevé réussi est réutilisé en mémoire pendant deux minutes, même entre fenêtres. Passé ce délai, le retour sur le panneau relance la vérification. **Actualiser** ignore le cache, par exemple après un changement de compte `gh`. Pas de tâche en arrière-plan.
 
+La barre compacte permet de changer de source, de modifier les dossiers et d’actualiser le relevé. Déplie une ligne pour comparer les branches. L’état ne précise la branche que si elle diffère de celle déjà affichée.
+
+Dans une discussion, **Ouvrir dans Switchboard** apparaît pour un plugin reconnu à son emplacement local configuré si Switchboard est disponible et que tu peux envoyer des messages. Vérifie et confirme la demande à l’agent de la discussion (un tour d’agent). Elle indique l’identifiant du plugin, jamais le chemin. L’agent doit avoir accès à l’outil Switchboard. La bascule se décide séparément dans sa carte.
+
 ## Git local ou compte GitHub
 
 Le panneau démarre en **Git local** sans appeler `gh`. Il compte les copies locales, y compris les dépôts sans remote. La branche active, `main` et `master` sont comparées à leurs références de suivi **enregistrées localement**. Ces références peuvent dater : **Actualiser** ne lance jamais de fetch. Le panneau distingue l’absence de suivi, une référence de suivi absente, une HEAD détachée et une branche sans commit d’une branche synchronisée.

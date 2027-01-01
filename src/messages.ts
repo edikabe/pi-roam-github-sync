@@ -11,6 +11,11 @@ const formats = {
 };
 
 const en = {
+	openSwitch: "Open in Switchboard",
+	askSwitch: "Send to this conversation",
+	sentSwitch: "Request sent",
+	switchRequest: (id: string) =>
+		`Show the Switchboard card for ${id} with edikabe__switchboard__tools__show. Do not switch versions or change anything.`,
 	localView: "Local Git",
 	githubView: "GitHub account",
 	offlineHint: "Local Git · Compared with saved upstream refs, not the live server. No fetch.",
@@ -111,6 +116,11 @@ const en = {
 	...formats,
 };
 const fr = {
+	openSwitch: "Ouvrir dans Switchboard",
+	askSwitch: "Envoyer dans cette discussion",
+	sentSwitch: "Demande envoyée",
+	switchRequest: (id: string) =>
+		`Affiche la carte Switchboard de ${id} avec edikabe__switchboard__tools__show. Ne bascule aucune version et ne modifie rien.`,
 	localView: "Git local",
 	githubView: "Compte GitHub",
 	offlineHint: "Git local · Comparaison avec les références enregistrées, pas avec le serveur en direct. Aucun fetch.",

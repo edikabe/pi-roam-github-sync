@@ -91,7 +91,7 @@ it("localizes the dashboard in place, filters clones and refreshes on demand", a
 		page.screen.getByText("1 modified file");
 		page.screen.getByText(/could not read 1 folder\./);
 		page.screen.getByText("@demo");
-assert.equal(page.screen.queryByText(/GitHub repositories/),null);
+		assert.equal(page.screen.queryByText(/GitHub repositories/), null);
 		page.screen.getByText("on main");
 		assert.ok(!page.screen.queryByText("/repos/clone"));
 		await page.user.click(page.screen.getByRole("button", { name: "Details for example", expanded: false }));
@@ -367,17 +367,17 @@ it("starts locally, keeps results on GitHub failure and isolates view settings a
 	try {
 		page.render(<Page />);
 		const { screen, user } = page;
-		await screen.findByRole("button", { name: "Local Git", pressed:true });
-		screen.getByText("sample");
+		await screen.findByRole("button", { name: "Local Git", pressed: true });
+		await screen.findByText("sample");
 		assert.equal(screen.queryByRole("link"), null);
 		await user.click(screen.getByRole("checkbox", { name: "Group by repository", checked: true }));
 		page.behavior.setLanguage("fr");
-		await screen.findByRole("button", {name:"Git local",pressed:true});
+		await screen.findByRole("button", { name: "Git local", pressed: true });
 		screen.getByText(/Git local · Comparaison/);
 		assert.deepEqual(requests, [true]);
 		await user.click(screen.getByRole("button", { name: "Compte GitHub" }));
 		await screen.findByText(/Inventaire indisponible/);
-		screen.getByText("sample");
+		await screen.findByText("sample");
 		await user.click(screen.getByRole("button", { name: "Compte GitHub" }));
 		await screen.findByRole("link", { name: "online" });
 		screen.getByRole("checkbox", { name: "Grouper par dépôt", checked: true });
