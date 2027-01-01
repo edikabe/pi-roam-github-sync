@@ -18,7 +18,7 @@ The dashboard follows your Pi Roam language setting or, if none is set, your dev
 2. In Pi Roam → Plugins → Add plugin, enter `git:github.com/edikabe/pi-roam-github-sync`. For local development, use the plugin folder instead. Do not install both sources. Ask “Create a Git Sync dashboard.” Only a human Pi owner with the panel’s permissions can inspect the account. Creation locates the Git root without querying GitHub.
 3. Open the dashboard, click a counter or filter by status, visibility, name, path or branch. Switching tabs in the same pane keeps the search and filters. The last successful inventory is reused in memory for two minutes, even across windows. After that, returning to the panel checks again. **Refresh** bypasses the cache immediately, for example after switching `gh` accounts. There is no background job.
 
-Use the compact toolbar to change source, edit folders or refresh. Expand a row to compare branches. The status names a branch only when it differs from the one already shown.
+Use the compact toolbar to change source, edit folders or refresh. Click anywhere on a summary row to show or hide branches, or use its disclosure button with the keyboard. GitHub links open separately. The status names a branch only when it differs from the one already shown.
 
 In a session, **Open in Switchboard** appears for a recognized plugin at its configured local path when Switchboard is available and you can send messages. Review and confirm the request to the session agent (one agent turn). Only the plugin ID is included, not the path. The agent needs access to the Switchboard tool. Choose any version change separately in its card.
 

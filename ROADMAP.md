@@ -41,6 +41,7 @@
 - [x] Start with offline Git and keep the GitHub account optional (adapted from `7315670`).
 - [x] Compact toolbar, counters and aligned expandable repository details.
 - [x] Offer an optional Switchboard card request for recognized plugins in a session.
+- [x] Expand from the whole summary row and visually separate branch details.
 - [ ] Verify a new panel manually and resume local Git testing.
 
 ## Unscheduled ideas

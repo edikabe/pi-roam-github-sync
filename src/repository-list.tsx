@@ -1,5 +1,5 @@
 import { useMessages } from "@earendil-works/pi-roam/v1/web";
-import { type ReactNode, useId, useState } from "react";
+import { type MouseEvent, type ReactNode, useId, useState } from "react";
 import type { Line, Repo, Report, State } from "./contract.ts";
 import styles from "./dashboard.module.css";
 import { messages } from "./messages.ts";
@@ -82,6 +82,16 @@ function SortHeading({ order, onOrder }: { order: Order; onOrder: (order: Order)
 	);
 }
 
+// Delegate to the existing keyboard-accessible disclosure button, not a second focus target.
+function expandFromRow(event: MouseEvent<HTMLDivElement>) {
+	const { currentTarget: row, target } = event;
+	if (event.defaultPrevented || event.button !== 0 || !(target instanceof Element) || target.closest("a,button"))
+		return;
+	const selection = row.ownerDocument.getSelection();
+	if (selection && !selection.isCollapsed && selection.anchorNode && row.contains(selection.anchorNode)) return;
+	row.querySelector<HTMLButtonElement>("button[aria-expanded]")?.click();
+}
+
 function CloneGroup({ rows, login }: { rows: Repo[]; login: string }) {
 	const { t } = useMessages(messages);
 	const [expanded, toggle] = useState(false);
@@ -91,7 +101,9 @@ function CloneGroup({ rows, login }: { rows: Repo[]; login: string }) {
 	const first = rows[0];
 	return (
 		<article className={styles.item} aria-label={first.name}>
-			<div className={styles.row}>
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: Larger pointer target for the native disclosure button. */}
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: Keyboard activation is handled by the disclosure button. */}
+			<div className={styles.row} onClick={expandFromRow}>
 				<Identity row={first} login={login}>
 					<span>{t("cloneCount", rows.length)}</span>
 				</Identity>
@@ -188,7 +200,9 @@ function Repository({ row, login, path, filter }: { row: Repo; login: string; pa
 	const name = active?.name ?? branch?.name;
 	return (
 		<article className={styles.item} aria-label={row.name}>
-			<div className={styles.row}>
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: Larger pointer target for the native disclosure button. */}
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: Keyboard activation is handled by the disclosure button. */}
+			<div className={styles.row} onClick={expandFromRow}>
 				<Identity row={row} login={login} path={path}>
 					{name && (
 						<code>
