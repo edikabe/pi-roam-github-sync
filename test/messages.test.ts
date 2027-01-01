@@ -14,6 +14,8 @@ it("renders the same server messages for English and French readers without fall
 	const fr = translate("fr");
 	assert.match(en("switchRequest", "edikabe.craft"), /edikabe.craft.*Do not switch/);
 	assert.match(fr("switchRequest", "edikabe.craft"), /edikabe.craft.*Ne bascule/);
+	assert.match(en("followHint"), /Use defaults/);
+	assert.match(fr("followHint"), /Par défaut/);
 	const denial = messages.message("ownerOnly");
 	const failure = messages.message("unavailable");
 	assert.equal(messages.in(undefined).render(denial), en.render(denial));

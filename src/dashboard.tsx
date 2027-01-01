@@ -20,6 +20,7 @@ import { CACHE_MS, type Panel, type Report } from "./contract.ts";
 import styles from "./dashboard.module.css";
 import { cards } from "./filters.ts";
 import { Folders } from "./folders.tsx";
+import { FollowLocation } from "./follow-location.tsx";
 import { messages } from "./messages.ts";
 import { inRoot, inScannedFolders, matches } from "./presentation.ts";
 import { RepositoryList } from "./repository-list.tsx";
@@ -34,7 +35,7 @@ const icons = {
 	cloud: CloudIcon,
 	local: CloudOffIcon,
 };
-export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
+export function Screen({ thing, held, workspace }: ThingViewProps<typeof Panel>) {
 	const { t, locale } = useMessages(messages);
 	const action = useAction(held);
 	// Wait for the person before showing results: stored slots need that identity on first read.
@@ -92,6 +93,13 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 	if (!read) return <p lang={locale}>{t("ownerOnly")}</p>;
 	return (
 		<div className={styles.dashboard} lang={locale}>
+			{report?.following && (
+				<FollowLocation
+					workspace={workspace}
+					active={shown && !action.pending}
+					onMove={() => refresh(true, undefined, report.limited === false)}
+				/>
+			)}
 			<div className={styles.toolbar}>
 				<div className={styles.modes}>
 					{[true, false].map((local) => (
@@ -108,7 +116,12 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 					))}
 				</div>
 				{setup && report && (
-					<Folders roots={report.roots} busy={action.pending} onSave={(roots) => refresh(true, roots)} />
+					<Folders
+						following={report.following}
+						roots={report.roots}
+						busy={action.pending}
+						onSave={(roots) => refresh(true, roots)}
+					/>
 				)}
 				<span className={styles.stamp}>{report && t("snapshot", report.time)}</span>
 				<button

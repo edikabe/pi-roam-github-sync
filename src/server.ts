@@ -1,4 +1,5 @@
 import {
+	bool,
 	type Ctx,
 	callerKeyOf,
 	defineFacet,
@@ -14,14 +15,18 @@ import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environme
 import { OneThing, OwnerAccess, ServerRuntime, thingServer, WorkspaceKindOf } from "@earendil-works/pi-roam/v1/server";
 import { foldersNow, PlaceFoldersOf } from "@earendil-works/pi-roam/v1/server/files";
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
+import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { inventoryCache } from "./cache.ts";
 import { Panel, type Report, Roots } from "./contract.ts";
+import { sessionRoot, usesDefault } from "./follow.ts";
 import { inventory } from "./inventory.ts";
 import { messages } from "./messages.ts";
 import { sync } from "./plugin.ts";
 import { repositoryRoot, validateRoots } from "./roots.ts";
 import { labelPlugins } from "./switchboard.ts";
 
+// Additive flag: explicitly saving the original checkout pins it too.
+const Pinned = sync.thingValue(Panel, "pinned", { version: 1, schema: bool(), empty: false });
 const Folders = sync.thingValue(Panel, "roots", { version: 1, schema: Roots, empty: [] });
 // null identifies a pre-existing panel; [] means a new panel without a unique local repository.
 const Initial = sync.thingValue(Panel, "initial", { version: 1, schema: union([Roots, nul()]), empty: null });
@@ -37,7 +42,10 @@ async function panelRoot(workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) {
 	const paths = await foldersNow(await ctx.get(PlaceFoldersOf, { workspace, machine: machine as MachineId }), ctx);
 	return paths.length === 1 ? repositoryRoot(paths[0]) : undefined;
 }
-function v3({ focused: _focused, limited: _limited, ...report }: Report) {
+function v5({ following: _following, ...report }: Report) {
+	return report;
+}
+function v3({ following: _following, focused: _focused, limited: _limited, ...report }: Report) {
 	return report;
 }
 function previous(value: Report) {
@@ -48,7 +56,7 @@ export function server(scan: (roots: string[], limited?: boolean, local?: boolea
 	return defineFacet((host) => {
 		const inspect = inventoryCache(scan, now);
 		thingServer(host, Panel, {
-			values: [Folders, Initial],
+			values: [Folders, Initial, Pinned],
 			making: async ({ workspace, thing }, ctx) => {
 				const root = await panelRoot(workspace, ctx);
 				await Initial.start(thing, root ? [root] : [], ctx);
@@ -58,10 +66,12 @@ export function server(scan: (roots: string[], limited?: boolean, local?: boolea
 				1: { methods: { inspect: { args: () => ({ force: true }), result: previous } } },
 				2: { methods: { inspect: { args: (args) => args, result: previous } } },
 				3: { methods: { inspect: { args: (args) => args, result: v3 } } },
-				4: { methods: { inspect: { args: (args) => args, result: (report) => report } } },
+				4: { methods: { inspect: { args: (args) => args, result: v5 } } },
+				5: { methods: { inspect: { result: v5 } } },
 			},
 			implement: ({ caller, self, thing, workspace }) => {
 				const runtime = self.registry(ServerRuntime);
+				const pinned = Pinned.at(self, thing);
 				const initial = Initial.at(self, thing);
 				const folders = Folders.at(self, thing);
 				async function requireOwner(ctx: Parameters<typeof folders.update>[1]) {
@@ -76,21 +86,26 @@ export function server(scan: (roots: string[], limited?: boolean, local?: boolea
 						await requireOwner(ctx);
 						try {
 							let roots = folders.value.value;
-							let original = initial.value.value;
-							// Recover empty panels from the first trial, never replace custom or legacy settings.
-							if (original?.length === 0 && roots.length === 0) {
-								const root = await panelRoot(workspace, ctx);
-								if (root) {
-									original = [root];
-									roots = original;
-								}
-							}
+							const original = initial.value.value;
 							const focused = original !== null;
-							const limited =
-								original !== null && roots.length <= 1 && roots[0] === original[0] ? !full : undefined;
+							const automatic = usesDefault(original, roots, pinned.value.value);
+							const following =
+								automatic &&
+								(await ctx.get(WorkspaceKindOf, { workspace })).kind.value === SessionWorkspace.name;
+							if (following) {
+								const machine = (await ctx.get(OneThing, { kind: ThisDevice.name })).thing.value;
+								const root = machine && (await sessionRoot(workspace, machine, ctx));
+								roots = root ? [root] : [];
+							} else if (automatic && !roots.length) {
+								const root = await panelRoot(workspace, ctx);
+								if (root) roots = [root];
+							}
+							// An empty automatic target must never trigger broad local discovery.
+							const limited = automatic ? !full : undefined;
 							const report = await inspect(roots, force, limited, local ?? false);
 							return {
 								...report,
+								following,
 								rows:
 									local === undefined
 										? report.rows
@@ -107,6 +122,10 @@ export function server(scan: (roots: string[], limited?: boolean, local?: boolea
 						const normalized = await validateRoots(roots).catch(() => {
 							throw invalid("args", messages("invalidFolder"), { message: messages.message("invalidFolder") });
 						});
+						await pinned.update(
+							() => normalized.length > 0 && usesDefault(initial.value.value, normalized, false),
+							ctx,
+						);
 						await folders.update(() => (normalized.length ? normalized : (initial.value.value ?? [])), ctx);
 						return null;
 					},

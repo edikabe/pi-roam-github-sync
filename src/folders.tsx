@@ -6,10 +6,12 @@ import { parseFolders } from "./presentation.ts";
 
 export function Folders({
 	roots,
+	following,
 	busy,
 	onSave,
 }: {
 	roots: string[];
+	following?: boolean;
 	busy: boolean;
 	onSave: (roots: string[]) => Promise<boolean>;
 }) {
@@ -27,10 +29,11 @@ export function Folders({
 				onClick={() => setDraft(draft === undefined ? roots.join("\n") : undefined)}
 				disabled={busy}
 			>
-				{t("folders")} {draft === undefined ? "▸" : "▾"}
+				{t("folders")} {following && `· ${t("following")}`} {draft === undefined ? "▸" : "▾"}
 			</button>
 			{draft !== undefined && (
 				<fieldset disabled={busy}>
+					{following && <p>{t("followHint")}</p>}
 					<label>
 						{t("foldersHint")}
 						<textarea

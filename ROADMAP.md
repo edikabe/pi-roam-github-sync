@@ -42,7 +42,8 @@
 - [x] Compact toolbar, counters and aligned expandable repository details.
 - [x] Offer an optional Switchboard card request for recognized plugins in a session.
 - [x] Expand from the whole summary row and visually separate branch details.
-- [ ] Verify a new panel manually and resume local Git testing.
+- [x] Validate the compact local dashboard and Switchboard request on `5bf4236`.
+- [ ] Follow the main conversation’s current local checkout automatically, preserving explicit scan folders.
 
 ## Unscheduled ideas
 

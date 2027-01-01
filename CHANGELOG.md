@@ -7,6 +7,9 @@
 
 ## Unreleased / À venir
 
+- **EN:** Session panels follow the current local checkout automatically. Save folders to pin them or use defaults to resume following.
+- **FR :** Les panneaux de discussion suivent automatiquement le dépôt local courant. Enregistre les dossiers pour les fixer ou réactive le suivi avec « Par défaut ».
+
 - **EN:** Group filtered clones by GitHub repository by default. Show each clone’s inspected branches, commit differences, dates and local changes in a single expandable panel.
 - **FR :** Regroupement par dépôt GitHub activé par défaut. Un panneau dépliable affiche les branches analysées, les écarts de commits, les dates et les modifications locales de chaque clone.
 

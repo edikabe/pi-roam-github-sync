@@ -11,6 +11,8 @@ const formats = {
 };
 
 const en = {
+	following: "Auto",
+	followHint: "Following this session’s main conversation. Saving folders pins them. Use defaults to follow again.",
 	openSwitch: "Open in Switchboard",
 	askSwitch: "Send to this conversation",
 	sentSwitch: "Request sent",
@@ -116,6 +118,9 @@ const en = {
 	...formats,
 };
 const fr = {
+	following: "Auto",
+	followHint:
+		"Le panneau suit le dossier de la discussion principale. Enregistrer fixe les dossiers. Choisis « Par défaut » pour réactiver le suivi.",
 	openSwitch: "Ouvrir dans Switchboard",
 	askSwitch: "Envoyer dans cette discussion",
 	sentSwitch: "Demande envoyée",
