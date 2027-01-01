@@ -45,7 +45,7 @@
 - [x] List registered worktrees and show Switchboard on plugin summaries, including linked checkouts.
 - [ ] Validate worktree details and the collapsed Switchboard action with Julien.
 - [x] Validate the compact local dashboard and Switchboard request on `5bf4236`.
-- [ ] Follow the main conversation’s checkout in both session panels and a single shared project panel, preserving manual folders and isolating simultaneous views.
+- [x] Follow the main conversation’s checkout in both session panels and a single shared project panel, preserving manual folders and isolating simultaneous views (validated on `d54f9b1`).
 
 ## Unscheduled ideas
 
