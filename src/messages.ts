@@ -18,6 +18,11 @@ const en = {
 	worktrees: "Worktrees",
 	primaryTree: "Main worktree",
 	commitSha: "Commit SHA",
+	manual: "Manual",
+	manualHint: "Saved folders apply to the whole panel. Choose Use defaults to follow each conversation separately.",
+	following: "Auto",
+	followHint:
+		"Following this session’s main conversation. Saving folders pins them for the whole panel. Use defaults to follow again.",
 	openSwitch: "Open in Switchboard",
 	askSwitch: "Send to this conversation",
 	sentSwitch: "Request sent",
@@ -130,6 +135,12 @@ const fr = {
 	worktrees: "Arbres de travail",
 	primaryTree: "Arbre principal",
 	commitSha: "SHA du commit",
+	manual: "Manuel",
+	manualHint:
+		"Les dossiers enregistrés s’appliquent à tout le panneau. Choisis « Par défaut » pour suivre chaque discussion séparément.",
+	following: "Auto",
+	followHint:
+		"Le panneau suit le dossier de la discussion principale. Enregistrer fixe les dossiers pour tout le panneau. Choisis « Par défaut » pour réactiver le suivi.",
 	openSwitch: "Ouvrir dans Switchboard",
 	askSwitch: "Envoyer dans cette discussion",
 	sentSwitch: "Demande envoyée",

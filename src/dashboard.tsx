@@ -1,4 +1,4 @@
-import { isChordError, type MessageData } from "@earendil-works/pi-roam/v1";
+import { isChordError, type MessageData, type SessionId } from "@earendil-works/pi-roam/v1";
 import {
 	CheckIcon,
 	CloudIcon,
@@ -20,10 +20,12 @@ import { CACHE_MS, type Panel, type Report } from "./contract.ts";
 import styles from "./dashboard.module.css";
 import { cards } from "./filters.ts";
 import { Folders } from "./folders.tsx";
+import { FollowLocation } from "./follow-location.tsx";
 import { messages } from "./messages.ts";
 import { inRoot, inScannedFolders, matches } from "./presentation.ts";
 import { RepositoryList } from "./repository-list.tsx";
 import { useFilters } from "./use-filters.ts";
+import { useHostingSession } from "./use-hosting-session.ts";
 import { ViewControls } from "./view-controls.tsx";
 
 const icons = {
@@ -34,7 +36,11 @@ const icons = {
 	cloud: CloudIcon,
 	local: CloudOffIcon,
 };
-export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
+export function Screen(props: ThingViewProps<typeof Panel>) {
+	const session = useHostingSession();
+	return <DashboardView {...props} key={JSON.stringify([props.thing, props.workspace, session])} session={session} />;
+}
+function DashboardView({ thing, held, workspace, session }: ThingViewProps<typeof Panel> & { session?: SessionId }) {
 	const { t, locale } = useMessages(messages);
 	const action = useAction(held);
 	// Wait for the person before showing results: stored slots need that identity on first read.
@@ -53,7 +59,10 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 					await setup.configure({ roots }, ctx);
 					setReport(undefined);
 				}
-				return await read.inspect({ force, full, local }, ctx);
+				return await read.inspect(
+					{ force, full, local, ...(session && session !== workspace ? { session } : {}) },
+					ctx,
+				);
 			} catch (error) {
 				if (isChordError(error) && error.code === "forbidden") setReport(undefined);
 				setFailure(messageOf(error));
@@ -92,6 +101,13 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 	if (!read) return <p lang={locale}>{t("ownerOnly")}</p>;
 	return (
 		<div className={styles.dashboard} lang={locale}>
+			{report?.following && (
+				<FollowLocation
+					workspace={session ?? workspace}
+					active={shown && !action.pending}
+					onMove={() => refresh(true, undefined, report.limited === false)}
+				/>
+			)}
 			<div className={styles.toolbar}>
 				<div className={styles.modes}>
 					{[true, false].map((local) => (
@@ -108,7 +124,13 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 					))}
 				</div>
 				{setup && report && (
-					<Folders roots={report.roots} busy={action.pending} onSave={(roots) => refresh(true, roots)} />
+					<Folders
+						following={report.following}
+						inSession={!!session}
+						roots={report.roots}
+						busy={action.pending}
+						onSave={(roots) => refresh(true, roots)}
+					/>
 				)}
 				<span className={styles.stamp}>{report && t("snapshot", report.time)}</span>
 				<button
@@ -127,7 +149,7 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 					failed={!!action.error}
 					changeScope={(full) => refresh(false, undefined, full)}
 					key={report.login}
-					panel={thing}
+					panel={session && session !== workspace ? `${thing}:${session}` : thing}
 					report={report}
 				/>
 			)}

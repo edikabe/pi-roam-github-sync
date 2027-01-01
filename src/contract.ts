@@ -1,4 +1,17 @@
-import { admin, arr, bool, editor, int, method, nul, obj, opt, type Static, str } from "@earendil-works/pi-roam/v1";
+import {
+	admin,
+	arr,
+	bool,
+	editor,
+	int,
+	method,
+	nul,
+	obj,
+	opt,
+	SessionId,
+	type Static,
+	str,
+} from "@earendil-works/pi-roam/v1";
 import { messages } from "./messages.ts";
 import { sync } from "./plugin.ts";
 
@@ -53,7 +66,7 @@ const snapshotFields = {
 	limited: opt(bool()),
 };
 const V5Snapshot = obj(snapshotFields);
-// Keep the parallel follow-location trial's v6 wire shape; no settings migration.
+// Versions 6 and 7 share a result; v7 adds the viewing session argument.
 const v6Fields = { ...snapshotFields, following: opt(bool()) };
 const V6Snapshot = obj(v6Fields);
 const Worktree = obj({
@@ -99,4 +112,8 @@ const V5 = V4.evolve((e) =>
 );
 
 const V6 = V5.evolve((e) => e.result("inspect", V6Snapshot));
-export const Panel = V6.evolve((e) => e.result("inspect", Snapshot));
+const V7 = V6.evolve((e) =>
+	e.args("inspect", obj({ force: opt(bool()), full: opt(bool()), local: opt(bool()), session: opt(SessionId) })),
+);
+
+export const Panel = V7.evolve((e) => e.result("inspect", Snapshot));

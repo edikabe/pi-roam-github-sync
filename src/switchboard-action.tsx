@@ -1,11 +1,12 @@
 import { agentTool, type SessionId, uuidv7 } from "@earendil-works/pi-roam/v1";
-import { AgentConversation, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { ErrorLine, useAction, useHeld, useMessages, usePageView, useRegistry } from "@earendil-works/pi-roam/v1/web";
+import { AgentConversation } from "@earendil-works/pi-roam/v1/sessions";
+import { ErrorLine, useAction, useHeld, useMessages, useRegistry } from "@earendil-works/pi-roam/v1/web";
 import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
-import { ToolCards, useSessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
+import { ToolCards } from "@earendil-works/pi-roam/v1/web/transcript";
 import { useId, useState } from "react";
 import styles from "./dashboard.module.css";
 import { messages } from "./messages.ts";
+import { useHostingSession } from "./use-hosting-session.ts";
 
 function Disabled({ reason }: { reason: "switchMissing" | "switchCardMissing" | "switchSession" | "switchSender" }) {
 	const { t } = useMessages(messages);
@@ -21,20 +22,12 @@ function Disabled({ reason }: { reason: "switchMissing" | "switchCardMissing" | 
 }
 
 export function Switchboard({ plugin, boardMissing }: { plugin: string; boardMissing?: boolean }) {
-	const side = useSessionSide();
-	const page = usePageView();
+	const session = useHostingSession();
 	const cards = useRegistry(ToolCards);
 	if (boardMissing) return <Disabled reason="switchMissing" />;
 	if (!cards?.has(agentTool("edikabe.switchboard.tools", "show"))) return <Disabled reason="switchCardMissing" />;
-	if (!side || page.kind !== "app") return <Disabled reason="switchSession" />;
-	const last = page.path.at(-1);
-	if (
-		last?.kind !== SessionWorkspace.name ||
-		page.focus?.kind !== "workspace" ||
-		page.focus.workspace !== last.workspace
-	)
-		return <Disabled reason="switchSession" />;
-	return <Request key={`${last.workspace}:${plugin}`} session={last.workspace as SessionId} plugin={plugin} />;
+	if (!session) return <Disabled reason="switchSession" />;
+	return <Request key={`${session}:${plugin}`} session={session} plugin={plugin} />;
 }
 function Request({ session, plugin }: { session: SessionId; plugin: string }) {
 	const main = useMainConversation(session);
