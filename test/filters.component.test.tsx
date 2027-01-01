@@ -17,7 +17,7 @@ type StorageSnapshot = Record<string, string>;
 // A fresh page and host each time: only the browser's persisted records cross the boundary.
 async function open(
 	storage: StorageSnapshot = {},
-	{ login = "demo", name = "owner", id = "panel", roots = ["/a", "/b"], language = "en" } = {},
+	{ login = "demo", name = "owner", id = "panel", roots = ["/a", "/b"], focused = false, language = "en" } = {},
 ) {
 	const pi = ids.workspace("pi");
 	const panel = ids.thing(id, Panel);
@@ -36,11 +36,13 @@ async function open(
 			serve: [
 				standIn(Panel, () => ({
 					configure: async () => assert.fail("View preferences must not change the scan folders"),
-					inspect: async () => {
+					inspect: async ({ full }) => {
 						calls++;
 						return {
 							login,
-							total: 2,
+							focused,
+							limited: focused ? !full : undefined,
+							total: focused && !full ? 1 : 2,
 							roots,
 							time: Date.now(),
 							skipped: 0,
@@ -238,5 +240,30 @@ it("keeps all three clickable labels together and accessible after a language sw
 		assert.equal(calls(), 1);
 	} finally {
 		await close();
+	}
+});
+it("starts checked on a focused panel, expands on demand and honors a saved opt-out", async () => {
+	const opts = { focused: true, roots: ["/a"] };
+	const page = await open({}, opts);
+	let stored: StorageSnapshot;
+	try {
+		const box = await page.screen.findByRole("checkbox", { name: "In scanned folders only", checked: true });
+		assert.equal(page.calls(), 1);
+		await page.user.click(box);
+		await page.screen.findByText("@demo · 2 GitHub repositories");
+		assert.equal(page.calls(), 2);
+		stored = snapshot();
+	} finally {
+		await page.close();
+	}
+	const next = await open(stored, opts);
+	try {
+		await next.screen.findByText("@demo · 2 GitHub repositories");
+		const box = next.screen.getByRole("checkbox", { name: "In scanned folders only", checked: false });
+		await next.user.click(box);
+		await next.screen.findByText("@demo · 1 GitHub repository");
+		assert.equal(next.calls(), 3);
+	} finally {
+		await next.close();
 	}
 });

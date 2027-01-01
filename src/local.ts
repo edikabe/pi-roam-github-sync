@@ -87,6 +87,7 @@ export async function inspectLocal(path: string) {
 	);
 	const remotes = (await git(path, "remote")).split("\n").filter(Boolean);
 	const urls = [];
+	remotes.sort((a, b) => Number(b === "origin") - Number(a === "origin"));
 	for (const remote of remotes) urls.push(githubName(await git(path, "remote", "get-url", "--", remote)));
 	const heads = new Map<string, { sha: string; date: string }>();
 	const refs = await git(

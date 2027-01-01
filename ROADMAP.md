@@ -29,6 +29,11 @@
 - [ ] [#9](https://github.com/edikabe/pi-roam-github-sync/issues/9) Open a clone in Finder or Pi Roam.
 - [ ] [#7](https://github.com/edikabe/pi-roam-github-sync/issues/7) Favorites (remaining scope).
 
+## In progress — 0.3.0
+
+- [x] Scope new panels to their working repository, query only its personal GitHub match and enable the scanned-only filter.
+- [ ] Manual validation of repository defaults and switching back to account view.
+
 ## Unscheduled ideas
 
 - [#4](https://github.com/edikabe/pi-roam-github-sync/issues/4) Organization repositories, [#6](https://github.com/edikabe/pi-roam-github-sync/issues/6) all branches, [#8](https://github.com/edikabe/pi-roam-github-sync/issues/8) optional background refresh.

@@ -1,9 +1,9 @@
 import { basename } from "node:path";
 import type { Line, Repo, Report, State } from "./contract.ts";
-import { type Catalog, catalog, compare, type Remote, tip } from "./github.ts";
+import { activeLogin, type Catalog, catalog, compare, personalRepository, type Remote, tip } from "./github.ts";
 import { type Clone, distance, inspectLocal } from "./local.ts";
 
-import { discoverRoots } from "./roots.ts";
+import { discoverRoots, repositoryRoot } from "./roots.ts";
 export function direction(ahead: number, behind: number): State {
 	return ahead ? (behind ? "diverged" : "ahead") : behind ? "behind" : "sync";
 }
@@ -67,8 +67,35 @@ export async function combine({ login, repos }: Catalog, clones: Clone[]): Promi
 	}
 	return rows;
 }
-export async function inventory(roots: string[] = []): Promise<Report> {
-	const [account, local] = await Promise.all([catalog(), discoverRoots(roots)]);
+export async function focusedCatalog(
+	clone: Clone | undefined,
+	login: string,
+	lookup = personalRepository,
+): Promise<Catalog> {
+	const empty = { login, repos: [] };
+	if (!clone) return empty;
+	const personal = clone.urls.find((url) => url?.owner === login.toLowerCase());
+	// A foreign remote is evidence against guessing a namesake on the personal account.
+	if (!personal && clone.urls.length) return empty;
+	const name = personal?.name ?? basename(clone.path);
+	if (!/^[a-z0-9_.-]{1,100}$/i.test(name)) return empty;
+	const repo = await lookup(name, login);
+	if (!repo) return empty;
+
+	return { login, repos: [repo] };
+}
+// undefined: legacy or custom folder discovery. Both focused views keep the exact local checkout.
+export async function inventory(roots: string[] = [], limited?: boolean): Promise<Report> {
+	const local =
+		limited !== undefined
+			? {
+					roots,
+					skipped: 0,
+					...(roots.length === 1 && (await repositoryRoot(roots[0])) === roots[0]
+						? { paths: roots, failed: [] }
+						: { paths: [], failed: roots }),
+				}
+			: await discoverRoots(roots);
 	const errors: Repo[] = local.failed.map((path) => ({ path, name: basename(path), status: "error", branches: [] }));
 	const clones: Clone[] = [];
 	const remaining = local.paths.values();
@@ -82,6 +109,10 @@ export async function inventory(roots: string[] = []): Promise<Report> {
 		}
 	}
 	await Promise.all(Array.from({ length: 4 }, worker));
+	const account = limited ? await focusedCatalog(clones[0], await activeLogin()) : await catalog();
+	const match = account.repos[0];
+	if (limited && match)
+		clones[0] = { ...clones[0], urls: [{ owner: account.login.toLowerCase(), name: match.name.toLowerCase() }] };
 	const rows = [...(await combine(account, clones)), ...errors];
 	rows.sort((a, b) => a.name.localeCompare(b.name) || (a.path ?? "").localeCompare(b.path ?? ""));
 	return {

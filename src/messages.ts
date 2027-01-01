@@ -17,6 +17,7 @@ const en = {
 	ownerOnly: "Only the Pi owner can inspect repositories.",
 	unavailable:
 		"Inventory unavailable. Check the scan folders, Git and gh auth status on the Pi machine, then try again.",
+	noRoot: "No local repository identified. Choose a trusted scan folder.",
 	personal: "Personal account · Read only",
 	folders: "Scan folders",
 	allFolders: "All folders",
@@ -25,7 +26,7 @@ const en = {
 	cancel: "Cancel",
 	locations: (n: number) => `${formatNumber(n)} ${n === 1 ? "folder" : "folders"}`,
 	foldersHint:
-		"One trusted folder per line, e.g. ~/code/repos or ~/.dotfiles. Defaults include local dotfiles repositories. Removing a folder never deletes files.",
+		"One trusted folder per line, e.g. ~/code/repos or ~/.dotfiles. New panels start with the current repository. Removing a folder never deletes files.",
 	invalidFolder:
 		"Choose up to 32 existing folders using absolute paths or ~/. The home directory and its parents are not allowed.",
 	scopeHint: "No clone matched in the scanned folders. Other locations are not checked.",
@@ -109,6 +110,7 @@ const fr = {
 	ownerOnly: "Accès réservé au propriétaire de Pi.",
 	unavailable:
 		"Inventaire indisponible. Vérifie les dossiers analysés, Git et gh auth status sur la machine Pi, puis réessaie.",
+	noRoot: "Aucun dépôt local identifié. Choisis un dossier de confiance à analyser.",
 	personal: "Compte personnel · Lecture seule",
 	folders: "Dossiers analysés",
 	allFolders: "Tous les dossiers",
@@ -117,7 +119,7 @@ const fr = {
 	cancel: "Annuler",
 	locations: (n: number) => `${formatNumber(n)} ${n > 1 ? "dossiers" : "dossier"}`,
 	foldersHint:
-		"Un dossier de confiance par ligne, par exemple ~/code/repos ou ~/.dotfiles. Les dépôts de dotfiles sont inclus par défaut. Retirer un dossier ne supprime aucun fichier.",
+		"Un dossier de confiance par ligne, par exemple ~/code/repos ou ~/.dotfiles. Un nouveau panneau utilise le dépôt courant. Retirer un dossier ne supprime aucun fichier.",
 	invalidFolder:
 		"Indique jusqu’à 32 dossiers existants avec un chemin absolu ou ~/. Le dossier personnel et ses parents ne sont pas autorisés.",
 	scopeHint: "Aucun clone trouvé dans les dossiers analysés. Les autres emplacements ne sont pas vérifiés.",

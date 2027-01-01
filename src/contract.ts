@@ -38,7 +38,8 @@ const Row = obj({
 const fields = { login: str(), time: int(), total: int(), skipped: int(), rows: arr(Row) };
 const Previous = obj({ login: str(), root: str(), time: int(), total: int(), skipped: int(), rows: arr(Row) });
 export const Roots = arr(str({ min: 1, max: 4096 }), { max: 32 });
-export const Snapshot = obj({ ...fields, roots: arr(str()) });
+const V3Snapshot = obj({ ...fields, roots: arr(str()) });
+export const Snapshot = obj({ ...fields, roots: arr(str()), focused: opt(bool()), limited: opt(bool()) });
 export type Line = Static<typeof Branch>;
 export type Repo = Static<typeof Row>;
 export type Report = Static<typeof Snapshot>;
@@ -55,11 +56,15 @@ const V1 = sync.thing("panel", {
 
 const V2 = V1.evolve((e) => e.args("inspect", obj({ force: opt(bool()) })));
 
-export const Panel = V2.evolve(
+const V3 = V2.evolve(
 	(e) =>
 		e
-			.result("inspect", Snapshot)
+			.result("inspect", V3Snapshot)
 			.addMethod("configure", obj({ roots: Roots }), nul())
 			.addTick("setup", { label: messages.message("folders"), gives: ["read", "configure"] }),
 	{ for: { setup: "people" }, atLeast: { setup: admin } },
+);
+
+export const Panel = V3.evolve((e) =>
+	e.args("inspect", obj({ force: opt(bool()), full: opt(bool()) })).result("inspect", Snapshot),
 );

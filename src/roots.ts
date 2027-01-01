@@ -69,3 +69,19 @@ export async function discoverRoots(input: string[], home = homedir()) {
 	}
 	return { roots: [...roots], paths: [...paths], failed, skipped };
 }
+
+// Stop at the nearest checkout, including a linked worktree. Never enter a sibling.
+export async function repositoryRoot(folder: string, home = homedir()) {
+	try {
+		const base = await realpath(home);
+		let dir = await canonical(folder, base);
+		while (dir !== base && dir !== parse(dir).root) {
+			const marker = await lstat(join(dir, ".git")).catch(() => undefined);
+			if (marker?.isDirectory() || marker?.isFile()) return await canonical(dir, base);
+			dir = resolve(dir, "..");
+		}
+	} catch {
+		return undefined;
+	}
+	return undefined;
+}

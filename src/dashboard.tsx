@@ -31,7 +31,7 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 	const [report, setReport] = useState<Report>();
 	const read = held.can.read;
 	const setup = held.can.setup;
-	async function refresh(force: boolean, roots?: string[]) {
+	async function refresh(force: boolean, roots?: string[], full = false) {
 		if (!read || (roots && !setup)) return false;
 		const result = await action.run(async (ctx) => {
 			try {
@@ -39,14 +39,16 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 					await setup.configure({ roots }, ctx);
 					setReport(undefined);
 				}
-				setReport(await read.inspect({ force }, ctx));
+				return await read.inspect({ force, full }, ctx);
 			} catch (error) {
 				if (isChordError(error) && error.code === "forbidden") setReport(undefined);
 				setFailure(messageOf(error));
 				throw error;
 			}
 		});
-		return result.kind === "done";
+		if (result.kind !== "done") return false;
+		setReport(result.value);
+		return true;
 	}
 	const shown = usePaneShown();
 	const load = useEffectEvent(() => {
@@ -83,7 +85,11 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 						{report ? `${t("locations", report.roots.length)} · ${t("snapshot", report.time)}` : t("personal")}
 					</div>
 				</div>
-				<button type="button" disabled={action.pending} onClick={() => refresh(true)}>
+				<button
+					type="button"
+					disabled={action.pending}
+					onClick={() => refresh(true, undefined, report?.limited === false)}
+				>
 					{action.pending ? t("checking") : `↻ ${t("refresh")}`}
 				</button>
 			</div>
@@ -91,16 +97,47 @@ export function Screen({ thing, held }: ThingViewProps<typeof Panel>) {
 				<Folders roots={report.roots} busy={action.pending} onSave={(roots) => refresh(true, roots)} />
 			)}
 			<ErrorLine text={action.error && failure ? messageText(failure) : action.error} />
-			{report && me && <Inventory key={report.login} panel={thing} report={report} />}
+			{report && me && (
+				<Inventory
+					busy={action.pending}
+					failed={!!action.error}
+					changeScope={(full) => refresh(false, undefined, full)}
+					key={report.login}
+					panel={thing}
+					report={report}
+				/>
+			)}
 		</div>
 	);
 }
 
-function Inventory({ panel, report }: { panel: string; report: Report }) {
+function Inventory({
+	panel,
+	report,
+	busy,
+	failed,
+	changeScope,
+}: {
+	panel: string;
+	report: Report;
+	busy: boolean;
+	failed: boolean;
+	changeScope: (full: boolean) => Promise<boolean>;
+}) {
 	const { t } = useMessages(messages);
-	const controls = useFilters(panel, report.login, report.roots);
+	const controls = useFilters(panel, report.login, report.roots, report.focused);
 	const { view, update } = controls;
 	const { query, filter, folder, visibility, hideArchived, scannedOnly, order, grouped } = view;
+	// Only the account-specific preference can widen a targeted first read.
+	const switchScope = useEffectEvent(() => {
+		void changeScope(!scannedOnly);
+	});
+	useEffect(() => {
+		if (!busy && !failed && report.limited !== undefined && report.focused && report.limited !== scannedOnly) {
+			const timer = setTimeout(() => switchScope(), 0);
+			return () => clearTimeout(timer);
+		}
+	}, [report, scannedOnly, busy, failed]);
 	const rows = report.rows.filter(
 		(r) =>
 			inRoot(r.path, folder) &&
@@ -114,6 +151,7 @@ function Inventory({ panel, report }: { panel: string; report: Report }) {
 	const shown = rows.filter((r) => matches(r, filter));
 	return (
 		<>
+			{report.focused && !report.roots.length && <output>{t("noRoot")}</output>}
 			{report.skipped > 0 && <div role="alert">{t("partial", report.skipped)}</div>}
 			<div className={styles.cards}>
 				{cards.map(([key, title]) => (

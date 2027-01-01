@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { it, type TestContext } from "node:test";
 import { inventoryCache } from "../src/cache.ts";
 import { inRoot, parseFolders } from "../src/presentation.ts";
-import { discoverRoots, expandRoot, validateRoots } from "../src/roots.ts";
+import { discoverRoots, expandRoot, repositoryRoot, validateRoots } from "../src/roots.ts";
 
 async function sandbox(t: TestContext) {
 	const home = await realpath(await mkdtemp(join(tmpdir(), "github-sync-roots-")));
@@ -76,4 +76,30 @@ it("coalesces requests for identical scopes but never returns a different folder
 	assert.deepEqual((await a).roots, ["/one"]);
 	assert.deepEqual((await read(["/two"])).roots, ["/two"]);
 	assert.deepEqual((await read([])).roots, []);
+});
+it("selects only the closest checkout, including worktrees, and never home or siblings", async (t) => {
+	const home = await sandbox(t);
+	const repo = join(home, "craft");
+	const nested = join(repo, "worktree");
+	await mkdir(join(repo, ".git"), { recursive: true });
+	await mkdir(join(nested, "src"), { recursive: true });
+	assert.equal(await repositoryRoot(nested, home), repo);
+	await writeFile(join(nested, ".git"), "gitdir: ../.git");
+	assert.equal(await repositoryRoot(join(nested, "src"), home), nested);
+	await mkdir(join(home, ".git"));
+	await mkdir(join(home, "elsewhere"));
+	assert.equal(await repositoryRoot(join(home, "elsewhere"), home), undefined);
+	assert.equal(await repositoryRoot(home, home), undefined);
+});
+it("never shares full and focused scans even for identical folders", async () => {
+	let calls = 0;
+	const scan = inventoryCache(
+		async (roots) => ({ roots, login: "me", time: 0, total: ++calls, skipped: 0, rows: [] }),
+		() => 0,
+	);
+	const a = scan(["/craft"], false, true);
+	const b = scan(["/craft"], false, false);
+	assert.notEqual(a, b);
+	assert.equal((await a).total, 1);
+	assert.equal((await b).total, 2);
 });
