@@ -20,7 +20,9 @@ The dashboard follows your Pi Roam language setting or, if none is set, your dev
 
 Use the compact toolbar to change source, edit folders or refresh. Click anywhere on a summary row to show or hide branches, or use its disclosure button with the keyboard. GitHub links open separately. The status names a branch only when it differs from the one already shown.
 
-In a session, **Open in Switchboard** appears for a recognized plugin at its configured local path when Switchboard is available and you can send messages. Review and confirm the request to the session agent (one agent turn). Only the plugin ID is included, not the path. The agent needs access to the Switchboard tool. Choose any version change separately in its card.
+Expand a repository to see its **Worktrees**: the primary checkout and verified linked checkouts, even outside the scan folders. Only use repositories whose worktrees you trust: Git reads their local status too. Each entry shows its path, branch or detached HEAD, commit and modified or untracked files. Badges reflect branch conventions, not deployments: TEST for `integration`, PROD for `main` or `master`, DEV for other branches. Dashboard totals still count scanned clones.
+
+**Open in Switchboard** appears on the collapsed summary for a plugin recognized at its configured path or via a linked checkout of that primary folder. Disabled buttons explain why the request is unavailable. Review and confirm the request to the session agent (one agent turn). Only the plugin ID is included, not the path. The agent needs access to the Switchboard tool. Choose any version change separately in its card.
 
 ## Local Git or GitHub account
 

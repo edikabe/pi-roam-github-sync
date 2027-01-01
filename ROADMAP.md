@@ -42,6 +42,8 @@
 - [x] Compact toolbar, counters and aligned expandable repository details.
 - [x] Offer an optional Switchboard card request for recognized plugins in a session.
 - [x] Expand from the whole summary row and visually separate branch details.
+- [x] List registered worktrees and show Switchboard on plugin summaries, including linked checkouts.
+- [ ] Validate worktree details and the collapsed Switchboard action with Julien.
 - [ ] Verify a new panel manually and resume local Git testing.
 
 ## Unscheduled ideas

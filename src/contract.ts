@@ -38,21 +38,36 @@ const rowFields = {
 	status: opt(str<State>()),
 };
 const Row = obj(rowFields);
-const LocalRow = obj({ ...rowFields, plugin: opt(str()), group: opt(int()), noRemote: opt(bool()) });
+const localFields = { ...rowFields, plugin: opt(str()), group: opt(int()), noRemote: opt(bool()) };
+const LocalRow = obj(localFields);
 const fields = { login: str(), time: int(), total: int(), skipped: int(), rows: arr(Row) };
 const Previous = obj({ login: str(), root: str(), time: int(), total: int(), skipped: int(), rows: arr(Row) });
 export const Roots = arr(str({ min: 1, max: 4096 }), { max: 32 });
 const V3Snapshot = obj({ ...fields, roots: arr(str()) });
 const V4Snapshot = obj({ ...fields, roots: arr(str()), focused: opt(bool()), limited: opt(bool()) });
-export const Snapshot = obj({
+const snapshotFields = {
 	...fields,
 	rows: arr(LocalRow),
 	roots: arr(str()),
 	focused: opt(bool()),
 	limited: opt(bool()),
+};
+const V5Snapshot = obj(snapshotFields);
+// Keep the parallel follow-location trial's v6 wire shape; no settings migration.
+const v6Fields = { ...snapshotFields, following: opt(bool()) };
+const V6Snapshot = obj(v6Fields);
+const Worktree = obj({
+	path: str(),
+	main: bool(),
+	branch: opt(str()),
+	sha: opt(str()),
+	modified: opt(int()),
+	untracked: opt(int()),
 });
+const ExtendedRow = obj({ ...localFields, boardMissing: opt(bool()), worktrees: opt(arr(Worktree)) });
+export const Snapshot = obj({ ...v6Fields, rows: arr(ExtendedRow) });
 export type Line = Static<typeof Branch>;
-export type Repo = Static<typeof LocalRow>;
+export type Repo = Static<typeof ExtendedRow>;
 export type Report = Static<typeof Snapshot>;
 export const Dashboard = sync.view("dashboard");
 export const CACHE_MS = 120_000;
@@ -79,6 +94,9 @@ const V3 = V2.evolve(
 const V4 = V3.evolve((e) =>
 	e.args("inspect", obj({ force: opt(bool()), full: opt(bool()) })).result("inspect", V4Snapshot),
 );
-export const Panel = V4.evolve((e) =>
-	e.args("inspect", obj({ force: opt(bool()), full: opt(bool()), local: opt(bool()) })).result("inspect", Snapshot),
+const V5 = V4.evolve((e) =>
+	e.args("inspect", obj({ force: opt(bool()), full: opt(bool()), local: opt(bool()) })).result("inspect", V5Snapshot),
 );
+
+const V6 = V5.evolve((e) => e.result("inspect", V6Snapshot));
+export const Panel = V6.evolve((e) => e.result("inspect", Snapshot));

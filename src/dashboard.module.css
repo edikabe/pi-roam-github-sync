@@ -535,11 +535,52 @@
 	gap: 6px;
 	flex-wrap: wrap;
 }
+.switchboard,
+.tree {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px 10px;
+	font-size: 12px;
+	color: var(--muted);
+}
 .switchboard {
-	margin-inline-start: auto;
-	max-width: 100%;
+	padding: 0 12px 10px;
+}
+.switchboard button {
+	padding: 4px 8px;
 	color: var(--main);
 }
+.switchboard button:disabled {
+	cursor: not-allowed;
+}
 .switchboard p {
-	max-width: 52ch;
+	flex-basis: 100%;
+	margin: 0 0 4px;
+	color: var(--main);
+}
+.worktrees {
+	border-bottom: 1px solid var(--line);
+}
+.worktrees h4 {
+	margin: 10px 0 0;
+	font-size: 13px;
+}
+.tree {
+	padding: 8px 0;
+}
+.tree + .tree {
+	border-top: 1px solid var(--line);
+}
+.tree code {
+	user-select: text;
+	color: var(--main);
+}
+.tree .path {
+	flex-basis: 100%;
+	margin: 0;
+	color: var(--muted);
+}
+.tree .files {
+	margin-inline-start: auto;
 }

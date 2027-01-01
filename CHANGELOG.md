@@ -5,6 +5,9 @@
 - **EN:** Git Sync uses a separate Pi plugin ID (`edikabe.git-sync`). Create a new panel. GitHub Sync data stays under the old ID.
 - **FR :** Git Sync utilise un identifiant Pi distinct (`edikabe.git-sync`). Crée un nouveau panneau. Les données de GitHub Sync restent associées à l’ancien identifiant.
 
+- **EN:** Inspect registered worktrees and request a Switchboard card from the repository summary, including from linked checkouts.
+- **FR :** Consultation des worktrees et demande de carte Switchboard depuis le résumé du dépôt, y compris depuis une copie liée.
+
 ## Unreleased / À venir
 
 - **EN:** Group filtered clones by GitHub repository by default. Show each clone’s inspected branches, commit differences, dates and local changes in a single expandable panel.

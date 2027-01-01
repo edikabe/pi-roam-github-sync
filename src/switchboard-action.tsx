@@ -3,22 +3,37 @@ import { AgentConversation, SessionWorkspace } from "@earendil-works/pi-roam/v1/
 import { ErrorLine, useAction, useHeld, useMessages, usePageView, useRegistry } from "@earendil-works/pi-roam/v1/web";
 import { useMainConversation } from "@earendil-works/pi-roam/v1/web/sessions";
 import { ToolCards, useSessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
-import { useState } from "react";
+import { useId, useState } from "react";
 import styles from "./dashboard.module.css";
 import { messages } from "./messages.ts";
 
-export function Switchboard({ plugin }: { plugin: string }) {
+function Disabled({ reason }: { reason: "switchMissing" | "switchCardMissing" | "switchSession" | "switchSender" }) {
+	const { t } = useMessages(messages);
+	const id = useId();
+	return (
+		<div className={styles.switchboard}>
+			<button type="button" disabled aria-describedby={id}>
+				⇄ {t("openSwitch")}
+			</button>
+			<small id={id}>{t(reason)}</small>
+		</div>
+	);
+}
+
+export function Switchboard({ plugin, boardMissing }: { plugin: string; boardMissing?: boolean }) {
 	const side = useSessionSide();
 	const page = usePageView();
 	const cards = useRegistry(ToolCards);
-	if (!side || page.kind !== "app" || !cards?.has(agentTool("edikabe.switchboard.tools", "show"))) return null;
+	if (boardMissing) return <Disabled reason="switchMissing" />;
+	if (!cards?.has(agentTool("edikabe.switchboard.tools", "show"))) return <Disabled reason="switchCardMissing" />;
+	if (!side || page.kind !== "app") return <Disabled reason="switchSession" />;
 	const last = page.path.at(-1);
 	if (
 		last?.kind !== SessionWorkspace.name ||
 		page.focus?.kind !== "workspace" ||
 		page.focus.workspace !== last.workspace
 	)
-		return null;
+		return <Disabled reason="switchSession" />;
 	return <Request key={`${last.workspace}:${plugin}`} session={last.workspace as SessionId} plugin={plugin} />;
 }
 function Request({ session, plugin }: { session: SessionId; plugin: string }) {
@@ -33,7 +48,7 @@ function Request({ session, plugin }: { session: SessionId; plugin: string }) {
 	const sender = held?.can.send;
 	const { t } = useMessages(messages);
 	const [state, set] = useState<"closed" | "confirm" | "sent">("closed");
-	if (!sender) return null;
+	if (!sender) return <Disabled reason="switchSender" />;
 	const prompt = t("switchRequest", plugin);
 	return (
 		<div className={styles.switchboard}>

@@ -11,6 +11,13 @@ const formats = {
 };
 
 const en = {
+	switchMissing: "Switchboard is not enabled on this Pi.",
+	switchCardMissing: "The Switchboard card is unavailable.",
+	switchSession: "Open Git Sync in a session to send a request.",
+	switchSender: "You cannot send a request in this conversation.",
+	worktrees: "Worktrees",
+	primaryTree: "Main worktree",
+	commitSha: "Commit SHA",
 	openSwitch: "Open in Switchboard",
 	askSwitch: "Send to this conversation",
 	sentSwitch: "Request sent",
@@ -116,6 +123,13 @@ const en = {
 	...formats,
 };
 const fr = {
+	switchMissing: "Switchboard n’est pas activé sur ce Pi.",
+	switchCardMissing: "La carte Switchboard est indisponible.",
+	switchSession: "Ouvre Git Sync dans une discussion pour envoyer une demande.",
+	switchSender: "Envoi impossible dans cette discussion.",
+	worktrees: "Arbres de travail",
+	primaryTree: "Arbre principal",
+	commitSha: "SHA du commit",
 	openSwitch: "Ouvrir dans Switchboard",
 	askSwitch: "Envoyer dans cette discussion",
 	sentSwitch: "Demande envoyée",

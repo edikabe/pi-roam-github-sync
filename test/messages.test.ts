@@ -36,3 +36,17 @@ it("renders the same server messages for English and French readers without fall
 	assert.equal(en("untracked", 2), "2 untracked files");
 	assert.equal(fr("untracked", 2), "2 fichiers non suivis");
 });
+
+it("keeps English and French message keys, kinds and argument counts aligned", () => {
+	const [en, fr] = messages.translations;
+	assert.equal(en.locale, "en");
+	assert.equal(fr.locale, "fr");
+	const signatures = (catalog: typeof en) =>
+		Object.fromEntries(
+			Object.entries(catalog.messages).map(([key, value]) => [
+				key,
+				typeof value === "function" ? value.length : typeof value,
+			]),
+		);
+	assert.deepEqual(signatures(fr), signatures(en));
+});

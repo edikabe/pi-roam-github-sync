@@ -73,8 +73,8 @@ export function parseStatus(raw: string) {
 	if (!active) throw Error("Missing HEAD");
 	return { active, modified, untracked, unborn };
 }
-export async function inspectLocal(path: string) {
-	const status = parseStatus(
+export async function readStatus(path: string) {
+	return parseStatus(
 		await git(
 			path,
 			"status",
@@ -86,6 +86,9 @@ export async function inspectLocal(path: string) {
 			"-z",
 		),
 	);
+}
+export async function inspectLocal(path: string) {
+	const status = await readStatus(path);
 	const remotes = (await git(path, "remote")).split("\n").filter(Boolean);
 	const urls = [];
 	let identity: string | undefined;

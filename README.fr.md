@@ -20,7 +20,9 @@ Le tableau de bord suit la langue choisie dans Pi Roam ou, à défaut, celle de 
 
 La barre compacte permet de changer de source, de modifier les dossiers et d’actualiser le relevé. Clique sur la ligne de résumé pour afficher ou masquer les branches, ou utilise son bouton au clavier. Le lien GitHub reste indépendant. L’état ne précise la branche que si elle diffère de celle déjà affichée.
 
-Dans une discussion, **Ouvrir dans Switchboard** apparaît pour un plugin reconnu à son emplacement local configuré si Switchboard est disponible et que tu peux envoyer des messages. Vérifie et confirme la demande à l’agent de la discussion (un tour d’agent). Elle indique l’identifiant du plugin, jamais le chemin. L’agent doit avoir accès à l’outil Switchboard. La bascule se décide séparément dans sa carte.
+Déplie un dépôt pour voir ses **Arbres de travail** (worktrees) : dossier principal et copies liées vérifiées par Git, y compris hors des dossiers analysés. Utilise des dépôts dont tous les worktrees sont de confiance : Git lit aussi leur état local. Chaque entrée indique le chemin, la branche ou HEAD détachée, le commit et les fichiers modifiés ou non suivis. Les badges indiquent une convention de branche, pas un déploiement : TEST pour `integration`, PROD pour `main` ou `master`, DEV pour les autres branches. Les compteurs du tableau restent ceux des copies analysées.
+
+**Ouvrir dans Switchboard** est visible sans déplier le dépôt pour un plugin reconnu à son emplacement configuré ou depuis un worktree lié à cet emplacement principal. Un bouton grisé indique pourquoi la demande est indisponible. Vérifie et confirme la demande à l’agent de la discussion (un tour d’agent). Elle indique l’identifiant du plugin, jamais le chemin. L’agent doit avoir accès à l’outil Switchboard. La bascule se décide séparément dans sa carte.
 
 ## Git local ou compte GitHub
 

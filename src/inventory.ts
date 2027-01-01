@@ -6,6 +6,8 @@ import { type Clone, direction, distance, inspectLocal } from "./local.ts";
 import { localRow } from "./offline.ts";
 import { discoverRoots, repositoryRoot } from "./roots.ts";
 
+import { listWorktrees } from "./worktrees.ts";
+
 export { direction } from "./local.ts";
 
 async function branch(login: string, repo: Remote, clone: Clone, name: string): Promise<Line> {
@@ -99,6 +101,7 @@ export async function inventory(roots: string[] = [], limited?: boolean, offline
 			: await discoverRoots(roots);
 	const errors: Repo[] = local.failed.map((path) => ({ path, name: basename(path), status: "error", branches: [] }));
 	const clones: Clone[] = [];
+	const trees = new Map<string, Repo["worktrees"]>();
 	const identities = new Map<string, number>();
 	const rowsOffline: Repo[] = [];
 	const remaining = local.paths.values();
@@ -106,8 +109,12 @@ export async function inventory(roots: string[] = [], limited?: boolean, offline
 		for (const path of remaining) {
 			try {
 				const clone = await inspectLocal(path);
-				if (offline) rowsOffline.push(await localRow(clone, identities));
-				else clones.push(clone);
+				const worktrees = await listWorktrees(path, clone).catch(() => []);
+				if (offline) rowsOffline.push({ ...(await localRow(clone, identities)), worktrees });
+				else {
+					clones.push(clone);
+					trees.set(path, worktrees);
+				}
 			} catch {
 				errors.push({ path, name: basename(path), status: "error", branches: [] });
 			}
@@ -130,7 +137,9 @@ export async function inventory(roots: string[] = [], limited?: boolean, offline
 	const match = account.repos[0];
 	if (limited && match)
 		clones[0] = { ...clones[0], urls: [{ owner: account.login.toLowerCase(), name: match.name.toLowerCase() }] };
-	const rows = [...(await combine(account, clones)), ...errors];
+	const rows = await combine(account, clones);
+	for (const row of rows) if (row.path) row.worktrees = trees.get(row.path);
+	rows.push(...errors);
 	rows.sort((a, b) => a.name.localeCompare(b.name) || (a.path ?? "").localeCompare(b.path ?? ""));
 	return {
 		login: account.login,

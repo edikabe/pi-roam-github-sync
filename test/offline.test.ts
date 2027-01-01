@@ -92,6 +92,9 @@ it("reads real checkouts without gh, fetching, exposing credentials or updating 
 	assert.equal(row.branches[0].state, "ahead");
 	assert.equal(row.branches[0].ahead, 1);
 	assert.equal(row.untracked, 1);
+	assert.deepEqual(row.worktrees, [
+		{ path, main: true, branch: "main", sha: git("rev-parse", "HEAD").toString().trim(), modified: 0, untracked: 1 },
+	]);
 	assert.doesNotMatch(JSON.stringify(row), /secret|forge.invalid/);
 	assert.deepEqual(await readFile(index), before);
 	git("switch", "--detach", "-q");

@@ -37,8 +37,19 @@ async function panelRoot(workspace: WorkspaceId, ctx: Ctx<PiRoamPrincipal>) {
 	const paths = await foldersNow(await ctx.get(PlaceFoldersOf, { workspace, machine: machine as MachineId }), ctx);
 	return paths.length === 1 ? repositoryRoot(paths[0]) : undefined;
 }
+function v6(report: Report) {
+	return {
+		...report,
+		rows: report.rows.map(({ worktrees: _trees, boardMissing, plugin, ...row }) =>
+			plugin && !boardMissing ? { ...row, plugin } : row,
+		),
+	};
+}
+function v5({ following: _following, ...report }: Report) {
+	return v6(report);
+}
 function v3({ focused: _focused, limited: _limited, ...report }: Report) {
-	return report;
+	return v5(report);
 }
 function previous(value: Report) {
 	const { roots, ...report } = v3(value);
@@ -58,7 +69,9 @@ export function server(scan: (roots: string[], limited?: boolean, local?: boolea
 				1: { methods: { inspect: { args: () => ({ force: true }), result: previous } } },
 				2: { methods: { inspect: { args: (args) => args, result: previous } } },
 				3: { methods: { inspect: { args: (args) => args, result: v3 } } },
-				4: { methods: { inspect: { args: (args) => args, result: (report) => report } } },
+				4: { methods: { inspect: { args: (args) => args, result: v5 } } },
+				5: { methods: { inspect: { result: v5 } } },
+				6: { methods: { inspect: { result: v6 } } },
 			},
 			implement: ({ caller, self, thing, workspace }) => {
 				const runtime = self.registry(ServerRuntime);

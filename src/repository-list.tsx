@@ -3,7 +3,7 @@ import { type MouseEvent, type ReactNode, useId, useState } from "react";
 import type { Line, Repo, Report, State } from "./contract.ts";
 import styles from "./dashboard.module.css";
 import { messages } from "./messages.ts";
-import { cloneCounts, dirty, inRoot, summary } from "./presentation.ts";
+import { cloneCounts, inRoot, summary } from "./presentation.ts";
 import { columns, fileCount, nextOrder, type Order, sortedResults } from "./sorting.ts";
 import { Switchboard } from "./switchboard-action.tsx";
 
@@ -120,6 +120,7 @@ function CloneGroup({ rows, login }: { rows: Repo[]; login: string }) {
 					{t(expanded ? "hideBranches" : "showBranches")}
 				</Expand>
 			</div>
+			<PluginActions rows={rows} />
 			<section className={styles.detail} aria-label={t("branchesOf", first.name)} id={id} hidden={!expanded}>
 				{expanded && <BranchDetails rows={rows} />}
 			</section>
@@ -238,6 +239,7 @@ function Repository({ row, login, path, filter }: { row: Repo; login: string; pa
 					<Expand label={t("details", row.name)} expanded={expanded} id={id} onClick={() => toggle(!expanded)} />
 				)}
 			</div>
+			{row.plugin && <Switchboard key={row.plugin} plugin={row.plugin} boardMissing={row.boardMissing} />}
 			<div hidden={!expanded} className={styles.detail} id={id}>
 				{expanded && <BranchDetails rows={[row]} />}
 			</div>
@@ -245,11 +247,54 @@ function Repository({ row, login, path, filter }: { row: Repo; login: string; pa
 	);
 }
 
-function LocalFiles({ row }: { row: Repo }) {
+function PluginActions({ rows }: { rows: Repo[] }) {
+	const plugins = new Map<string, Repo>();
+	for (const row of rows) if (row.plugin) plugins.set(row.plugin, row);
+	return Array.from(plugins, ([plugin, row]) => (
+		<div key={plugin}>
+			{plugins.size > 1 && <code>{plugin}</code>}
+			<Switchboard plugin={plugin} boardMissing={row.boardMissing} />
+		</div>
+	));
+}
+
+function Worktrees({ trees }: { trees: NonNullable<Repo["worktrees"]> }) {
+	const { t } = useMessages(messages);
+	const id = useId();
+	return (
+		<section className={styles.worktrees} aria-labelledby={id}>
+			<h4 id={id}>{t("worktrees")}</h4>
+			{trees.map((tree) => {
+				const stage =
+					tree.branch === "integration"
+						? "TEST"
+						: tree.branch === "main" || tree.branch === "master"
+							? "PROD"
+							: tree.branch
+								? "DEV"
+								: undefined;
+				return (
+					<div key={tree.path} className={styles.tree}>
+						{stage && <span className={styles.badge}>{stage}</span>}
+						<code>{tree.branch ?? t("detached")}</code>
+						{tree.main && <small>{t("primaryTree")}</small>}
+						<span>
+							{t("commitSha")} <code title={tree.sha}>{tree.sha?.slice(0, 8) ?? "—"}</code>
+						</span>
+						<LocalFiles row={tree} />
+						<code className={styles.path}>{tree.path}</code>
+					</div>
+				);
+			})}
+		</section>
+	);
+}
+
+function LocalFiles({ row }: { row: Pick<Repo, "modified" | "untracked"> }) {
 	const { t } = useMessages(messages);
 	return (
-		<div className={styles.files} data-dirty={dirty(row)}>
-			{dirty(row) ? (
+		<div className={styles.files} data-dirty={!!(row.modified || row.untracked)}>
+			{row.modified || row.untracked ? (
 				<>
 					{!!row.modified && <span>{t("modified", row.modified)}</span>}
 					{!!row.untracked && <span>{t("untracked", row.untracked)}</span>}
@@ -273,9 +318,9 @@ function BranchDetails({ rows }: { rows: Repo[] }) {
 						<div className={styles.location}>
 							{t("localPath")} <code>{row.path}</code>
 							{rows.length > 1 && <LocalFiles row={row} />}
-							{row.plugin && <Switchboard plugin={row.plugin} />}
 						</div>
 					)}
+					{!!row.worktrees?.length && <Worktrees trees={row.worktrees} />}
 					{row.branches.length > 0 && (
 						<>
 							<div className={styles.columns}>
