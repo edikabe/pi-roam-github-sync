@@ -1,6 +1,16 @@
-import { type Ctx, type PiRoamPrincipal, sessionOf, until, type WorkspaceId } from "@earendil-works/pi-roam/v1";
+import {
+	type Ctx,
+	Locate,
+	NOT_ASKED,
+	type PiRoamPrincipal,
+	type SessionId,
+	sessionOf,
+	until,
+	type WorkspaceId,
+} from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { callerKey, SessionAccess } from "@earendil-works/pi-roam/v1/server";
-import { AgentKind } from "@earendil-works/pi-roam/v1/sessions";
+import { AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
 import { repositoryRoot } from "./roots.ts";
 
 // Earlier panels stored their initial checkout as if it were a folder choice.
@@ -32,5 +42,24 @@ export async function sessionRoot(workspace: WorkspaceId, machine: string, ctx: 
 		}
 	} finally {
 		access.release();
+	}
+}
+
+// A view supplies a session ID, never a path. Reject sessions outside this project, including nested projects.
+export async function hostingSession(
+	workspace: WorkspaceId,
+	kind: string | null,
+	session: SessionId | undefined,
+	ctx: Ctx<PiRoamPrincipal>,
+) {
+	if (kind === SessionWorkspace.name) return sessionOf(workspace);
+	if (kind !== Project.name || !session) return;
+	const lookup = await ctx.get(Locate, { ...NOT_ASKED, workspace: session });
+	try {
+		const value = lookup.located.value;
+		if (value.kind !== "ready" || value.path.at(-1)?.kind !== SessionWorkspace.name) return;
+		if (value.path.findLast((row) => row.kind === Project.name)?.workspace === workspace) return session;
+	} finally {
+		lookup.release();
 	}
 }

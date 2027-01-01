@@ -4,6 +4,7 @@ import { mkdir, realpath } from "node:fs/promises";
 import { join } from "node:path";
 import { it } from "node:test";
 import { BACKGROUND_CONTEXT as context, sessionOf, until } from "@earendil-works/pi-roam/v1";
+import { Project } from "@earendil-works/pi-roam/v1/coding";
 import { Machine, ThisDevice } from "@earendil-works/pi-roam/v1/environments";
 import { callerKey, makeThing, OneThing, SessionAccess, Things } from "@earendil-works/pi-roam/v1/server";
 import { AgentKind, SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
@@ -98,5 +99,70 @@ it("follows session moves between linked checkouts and back, honors pins, reset 
 		assert.deepEqual((await inspect()).roots, []);
 		await move(repo);
 		assert.deepEqual((await inspect()).roots, [repo]);
+	}, context);
+});
+
+it("isolates two sessions using one project panel, rejects an unrelated session and preserves manual lists", async (t) => {
+	const pi = await testServer({ plugins: [process.cwd()] }, context);
+	t.after(() => pi.close(context));
+	const user = await owner(pi, context);
+	const home = await realpath(pi.home);
+	const repo = join(home, "project"),
+		dev = join(home, "dev");
+	for (const path of [repo, dev]) execFileSync("git", ["init", "-qb", "main", path]);
+	const { params, first, second, outside } = await pi.host.root(async (ctx) => {
+		const store = await thingsStore(pi.host, ctx);
+		const by = { kind: "person", person: user.person } as const;
+		const device = await ctx.get(OneThing, { kind: ThisDevice.name });
+		const machine = ids.thing(await until(device.thing, (id) => !!id, within("device", ctx)), Machine);
+		const workspace = await store.makeWorkspace(
+			{ kind: Project.name, workspace: store.pi, name: "project", input: { folder: repo }, by },
+			ctx,
+		);
+		const { thing } = await makeThing(
+			await ctx.get(Things, {}),
+			Panel,
+			{ workspace, by, name: "Git Sync", input: {} },
+			ctx,
+		);
+		const chat = async (folder: string, parent = workspace) =>
+			sessionOf(
+				await store.makeWorkspace(
+					{
+						kind: SessionWorkspace.name,
+						workspace: parent,
+						name: "chat",
+						input: { location: { kind: "folder", location: { folder: ids.folder(folder), machine } } },
+						by,
+					},
+					ctx,
+				),
+			);
+		return {
+			params: { workspace, thing },
+			first: await chat(repo),
+			second: await chat(dev),
+			outside: await chat(dev, store.pi),
+		};
+	}, context);
+	const client = await pi.client(user, context);
+	await client.root(async (ctx) => {
+		const panel = await ctx.get(Panel.contract, params);
+		const read = (session?: typeof first) => panel.inspect!({ local: true, session }, ctx);
+		const views = await Promise.all([read(first), read(second), read(), read(outside)]);
+		assert.deepEqual(
+			views.map((v) => [v.roots, v.following]),
+			[
+				[[repo], true],
+				[[dev], true],
+				[[repo], false],
+				[[repo], false],
+			],
+		);
+		await panel.configure!({ roots: [repo, dev] }, ctx);
+		assert.deepEqual((await read(second)).roots, [repo, dev]);
+		await panel.configure!({ roots: [] }, ctx);
+		assert.deepEqual((await read(second)).roots, [dev]);
+		assert.deepEqual((await read()).roots, [repo]);
 	}, context);
 });

@@ -7,17 +7,21 @@ import { parseFolders } from "./presentation.ts";
 export function Folders({
 	roots,
 	following,
+	inSession,
 	busy,
 	onSave,
 }: {
 	roots: string[];
 	following?: boolean;
+	inSession?: boolean;
 	busy: boolean;
 	onSave: (roots: string[]) => Promise<boolean>;
 }) {
 	const { t } = useMessages(messages);
-	const [draft, setDraft] = useState<string>();
-	const paths = parseFolders(draft ?? "");
+	// Keep untouched editors live, but never overwrite an edit in progress.
+	const [draft, setDraft] = useState<string | null>();
+	const text = draft ?? roots.join("\n");
+	const paths = parseFolders(text);
 	async function save(next: string[]) {
 		if (await onSave(next)) setDraft(undefined);
 	}
@@ -26,21 +30,22 @@ export function Folders({
 			<button
 				type="button"
 				aria-expanded={draft !== undefined}
-				onClick={() => setDraft(draft === undefined ? roots.join("\n") : undefined)}
+				onClick={() => setDraft(draft === undefined ? null : undefined)}
 				disabled={busy}
 			>
-				{t("folders")} {following && `· ${t("following")}`} {draft === undefined ? "▸" : "▾"}
+				{t("folders")} {following ? `· ${t("following")}` : inSession ? `· ${t("manual")}` : null}{" "}
+				{draft === undefined ? "▸" : "▾"}
 			</button>
 			{draft !== undefined && (
 				<fieldset disabled={busy}>
-					{following && <p>{t("followHint")}</p>}
+					{(following || inSession) && <p>{following ? t("followHint") : t("manualHint")}</p>}
 					<label>
 						{t("foldersHint")}
 						<textarea
 							aria-label={t("folders")}
 							spellCheck={false}
 							rows={Math.min(10, Math.max(4, paths.length + 1))}
-							value={draft}
+							value={text}
 							onChange={(event) => setDraft(event.target.value)}
 						/>
 					</label>

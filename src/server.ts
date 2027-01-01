@@ -15,10 +15,10 @@ import { type MachineId, ThisDevice } from "@earendil-works/pi-roam/v1/environme
 import { OneThing, OwnerAccess, ServerRuntime, thingServer, WorkspaceKindOf } from "@earendil-works/pi-roam/v1/server";
 import { foldersNow, PlaceFoldersOf } from "@earendil-works/pi-roam/v1/server/files";
 import { nearestDefaults } from "@earendil-works/pi-roam/v1/server/sessions";
-import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
+
 import { inventoryCache } from "./cache.ts";
 import { Panel, type Report, Roots } from "./contract.ts";
-import { sessionRoot, usesDefault } from "./follow.ts";
+import { hostingSession, sessionRoot, usesDefault } from "./follow.ts";
 import { inventory } from "./inventory.ts";
 import { messages } from "./messages.ts";
 import { sync } from "./plugin.ts";
@@ -67,7 +67,8 @@ export function server(scan: (roots: string[], limited?: boolean, local?: boolea
 				2: { methods: { inspect: { args: (args) => args, result: previous } } },
 				3: { methods: { inspect: { args: (args) => args, result: v3 } } },
 				4: { methods: { inspect: { args: (args) => args, result: v5 } } },
-				5: { methods: { inspect: { result: v5 } } },
+				5: { methods: { inspect: { args: (args) => args, result: v5 } } },
+				6: { methods: { inspect: { args: (args) => args } } },
 			},
 			implement: ({ caller, self, thing, workspace }) => {
 				const runtime = self.registry(ServerRuntime);
@@ -82,19 +83,24 @@ export function server(scan: (roots: string[], limited?: boolean, local?: boolea
 						throw forbidden(messages("ownerOnly"), { message: messages.message("ownerOnly") });
 				}
 				return {
-					inspect: async ({ force = false, full = false, local }, ctx) => {
+					inspect: async ({ force = false, full = false, local, session }, ctx) => {
 						await requireOwner(ctx);
 						try {
 							let roots = folders.value.value;
 							const original = initial.value.value;
 							const focused = original !== null;
 							const automatic = usesDefault(original, roots, pinned.value.value);
-							const following =
-								automatic &&
-								(await ctx.get(WorkspaceKindOf, { workspace })).kind.value === SessionWorkspace.name;
-							if (following) {
+							const hostSession = automatic
+								? await hostingSession(
+										workspace,
+										(await ctx.get(WorkspaceKindOf, { workspace })).kind.value,
+										session,
+										ctx,
+									)
+								: undefined;
+							if (hostSession) {
 								const machine = (await ctx.get(OneThing, { kind: ThisDevice.name })).thing.value;
-								const root = machine && (await sessionRoot(workspace, machine, ctx));
+								const root = machine && (await sessionRoot(hostSession, machine, ctx));
 								roots = root ? [root] : [];
 							} else if (automatic && !roots.length) {
 								const root = await panelRoot(workspace, ctx);
@@ -105,7 +111,7 @@ export function server(scan: (roots: string[], limited?: boolean, local?: boolea
 							const report = await inspect(roots, force, limited, local ?? false);
 							return {
 								...report,
-								following,
+								following: !!hostSession,
 								rows:
 									local === undefined
 										? report.rows

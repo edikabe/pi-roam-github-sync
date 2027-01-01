@@ -1,4 +1,17 @@
-import { admin, arr, bool, editor, int, method, nul, obj, opt, type Static, str } from "@earendil-works/pi-roam/v1";
+import {
+	admin,
+	arr,
+	bool,
+	editor,
+	int,
+	method,
+	nul,
+	obj,
+	opt,
+	SessionId,
+	type Static,
+	str,
+} from "@earendil-works/pi-roam/v1";
 import { messages } from "./messages.ts";
 import { sync } from "./plugin.ts";
 
@@ -85,4 +98,8 @@ const V5 = V4.evolve((e) =>
 	e.args("inspect", obj({ force: opt(bool()), full: opt(bool()), local: opt(bool()) })).result("inspect", V5Snapshot),
 );
 
-export const Panel = V5.evolve((e) => e.result("inspect", Snapshot));
+const V6 = V5.evolve((e) => e.result("inspect", Snapshot));
+
+export const Panel = V6.evolve((e) =>
+	e.args("inspect", obj({ force: opt(bool()), full: opt(bool()), local: opt(bool()), session: opt(SessionId) })),
+);
