@@ -2,9 +2,9 @@
 
 [English](README.md) · **Français**
 
-[Feuille de route (en anglais)](https://github.com/edikabe/pi-roam-github-sync/blob/main/ROADMAP.md)
+[Feuille de route (en anglais)](https://github.com/edikabe/pi-roam-git-sync/blob/main/ROADMAP.md)
 
-`edikabe.git-sync` — tableau de bord personnel en lecture seule, par Edikabe. Dépôt : `edikabe/pi-roam-github-sync`.
+`edikabe.git-sync` — tableau de bord personnel en lecture seule, par Edikabe. Dépôt : `edikabe/pi-roam-git-sync`.
 
 **Tu utilisais GitHub Sync 0.1.0 ?** Git Sync 0.4.0 utilise un nouvel identifiant (`edikabe.git-sync`). Crée un panneau Git Sync et sélectionne à nouveau tes dossiers personnalisés. Les panneaux et filtres associés à `edikabe.github-sync` ne sont ni importés ni supprimés.
 
@@ -15,7 +15,7 @@ Le tableau de bord suit la langue choisie dans Pi Roam ou, à défaut, celle de 
 ## Installation et utilisation
 
 1. Sur la machine Pi, installer Git récent (avec `--no-lazy-fetch`) uniquement. Pour la vue facultative **Compte GitHub**, installer aussi GitHub CLI (`gh api --paginate --slurp`). Vérifier `gh auth status` pour github.com et l’accès en lecture aux dépôts privés. Utiliser uniquement des dépôts de confiance dans les dossiers analysés : Git peut appliquer leurs filtres locaux.
-2. Dans Pi Roam → Plugins → Ajouter un plugin, saisir `git:github.com/edikabe/pi-roam-github-sync`. Pour le développement, utiliser le dossier local à la place. Ne pas installer les deux sources. Demander « Crée un panneau Git Sync ». Seul un propriétaire humain de Pi disposant des droits du panneau peut interroger le compte. La création repère la racine Git sans interroger GitHub.
+2. Dans Pi Roam → Plugins → Ajouter un plugin, saisir `git:github.com/edikabe/pi-roam-git-sync`. Pour le développement, utiliser le dossier local à la place. Ne pas installer les deux sources. Demander « Crée un panneau Git Sync ». Seul un propriétaire humain de Pi disposant des droits du panneau peut interroger le compte. La création repère la racine Git sans interroger GitHub.
 3. Ouvrir le panneau, cliquer sur un compteur ou filtrer par état, visibilité, nom, chemin ou branche. Changer d’onglet dans le même volet conserve la recherche et les filtres. Le dernier relevé réussi est réutilisé en mémoire pendant deux minutes, même entre fenêtres. Passé ce délai, le retour sur le panneau relance la vérification. **Actualiser** ignore le cache, par exemple après un changement de compte `gh`. Pas de tâche en arrière-plan.
 
 La barre compacte permet de changer de source, de modifier les dossiers et d’actualiser le relevé. Clique sur la ligne de résumé pour afficher ou masquer les branches, ou utilise son bouton au clavier. Le lien GitHub reste indépendant. L’état ne précise la branche que si elle diffère de celle déjà affichée.

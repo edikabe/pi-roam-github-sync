@@ -2,9 +2,9 @@
 
 **English** · [Français](README.fr.md)
 
-[Roadmap](https://github.com/edikabe/pi-roam-github-sync/blob/main/ROADMAP.md)
+[Roadmap](https://github.com/edikabe/pi-roam-git-sync/blob/main/ROADMAP.md)
 
-`edikabe.git-sync` — a read-only personal dashboard by Edikabe. Repository: `edikabe/pi-roam-github-sync`.
+`edikabe.git-sync` — a read-only personal dashboard by Edikabe. Repository: `edikabe/pi-roam-git-sync`.
 
 **Moving from GitHub Sync 0.1.0?** Git Sync 0.4.0 uses a new plugin ID (`edikabe.git-sync`). Create a new Git Sync panel and reselect any custom scan folders. Panels and filters under `edikabe.github-sync` are neither imported nor deleted.
 
@@ -15,7 +15,7 @@ The dashboard follows your Pi Roam language setting or, if none is set, your dev
 ## Installation and use
 
 1. On the Pi machine, install a recent Git (with `--no-lazy-fetch`) only. For the optional **GitHub account** view, also install GitHub CLI (with `gh api --paginate --slurp`). Check `gh auth status` for github.com and read access to private repositories. Use only trusted repositories in all scan folders: Git can run their local filters.
-2. In Pi Roam → Plugins → Add plugin, enter `git:github.com/edikabe/pi-roam-github-sync`. For local development, use the plugin folder instead. Do not install both sources. Ask “Create a Git Sync dashboard.” Only a human Pi owner with the panel’s permissions can inspect the account. Creation locates the Git root without querying GitHub.
+2. In Pi Roam → Plugins → Add plugin, enter `git:github.com/edikabe/pi-roam-git-sync`. For local development, use the plugin folder instead. Do not install both sources. Ask “Create a Git Sync dashboard.” Only a human Pi owner with the panel’s permissions can inspect the account. Creation locates the Git root without querying GitHub.
 3. Open the dashboard, click a counter or filter by status, visibility, name, path or branch. Switching tabs in the same pane keeps the search and filters. The last successful inventory is reused in memory for two minutes, even across windows. After that, returning to the panel checks again. **Refresh** bypasses the cache immediately, for example after switching `gh` accounts. There is no background job.
 
 Use the compact toolbar to change source, edit folders or refresh. Click anywhere on a summary row to show or hide branches, or use its disclosure button with the keyboard. GitHub links open separately. The status names a branch only when it differs from the one already shown.

@@ -2,15 +2,16 @@
 
 ## Released versions
 
-- [0.1.0](https://github.com/edikabe/pi-roam-github-sync/releases/tag/v0.1.0) (2026-12-29) — Read-only personal inventory, multi-folder clone discovery and a bilingual dashboard.
+- [0.4.0](https://github.com/edikabe/pi-roam-git-sync/releases/tag/v0.4.0) (2027-01-01) — Offline Git, optional GitHub, session-aware panels, linked branches and worktrees, and Switchboard access.
+- [0.1.0](https://github.com/edikabe/pi-roam-git-sync/releases/tag/v0.1.0) (2026-12-29) — Read-only personal inventory, multi-folder clone discovery and a bilingual dashboard.
 
 ## First release scope — 0.1.0
 
-- [x] [#1](https://github.com/edikabe/pi-roam-github-sync/issues/1) Personal GitHub inventory via `gh`, matched by remote URL.
-- [x] [#2](https://github.com/edikabe/pi-roam-github-sync/issues/2) Read-only comparison of active, main and master branches; separate local file counts.
-- [x] [#3](https://github.com/edikabe/pi-roam-github-sync/issues/3) English and French dashboard, status badges, filters, priority sorting and expandable details.
+- [x] [#1](https://github.com/edikabe/pi-roam-git-sync/issues/1) Personal GitHub inventory via `gh`, matched by remote URL.
+- [x] [#2](https://github.com/edikabe/pi-roam-git-sync/issues/2) Read-only comparison of active, main and master branches; separate local file counts.
+- [x] [#3](https://github.com/edikabe/pi-roam-git-sync/issues/3) English and French dashboard, status badges, filters, priority sorting and expandable details.
 - [x] Keep pane state and reuse successful checks for two minutes. Manual refresh bypasses the cache.
-- [x] [#5](https://github.com/edikabe/pi-roam-github-sync/issues/5) Multiple scan folders per panel, automatic dotfiles discovery, deduplication and folder filtering. Describe missing matches as “Not detected”.
+- [x] [#5](https://github.com/edikabe/pi-roam-git-sync/issues/5) Multiple scan folders per panel, automatic dotfiles discovery, deduplication and folder filtering. Describe missing matches as “Not detected”.
 - [x] Optional “In scanned folders only” filter for confirmed local repositories across all roots.
 - [x] Manual validation of multiple roots and the scanned-only filter.
 
@@ -18,7 +19,7 @@
 
 - [x] Group filtered results by GitHub repository, keeping each clone’s path and status.
 - [x] Enable grouping by default, respect a saved flat view and reveal all visible clones’ inspected branches in one panel.
-- [x] [#7](https://github.com/edikabe/pi-roam-github-sync/issues/7) Remember filters, search, sort order and grouping locally per person, panel and GitHub account. Restore the view on startup.
+- [x] [#7](https://github.com/edikabe/pi-roam-git-sync/issues/7) Remember filters, search, sort order and grouping locally per person, panel and GitHub account. Restore the view on startup.
 - [x] Manual validation by Julien: default grouping, branch panel and restoration of saved filters.
 - [x] Sort the dashboard by repository (A–Z by default), status or local file count in either direction. Remember the choice in grouped and flat views.
 - [x] Enlarge and align the search, filters and sort controls. Keep the three checkboxes together and support narrow dashboard panes.
@@ -30,7 +31,7 @@
 - [x] Resolve direct project panels from local project defaults and retry empty trial panels.
 - [x] Julien validated repository defaults and switching back to account view on `e633e7c`.
 
-## In progress — 0.4.0 · Git Sync
+## Released scope — 0.4.0 · Git Sync
 
 - [x] Start a separate plugin identity (`edikabe.git-sync`) without importing or deleting GitHub Sync panels or browser preferences.
 - [x] Start with offline Git and keep the GitHub account optional (adapted from `7315670`).
@@ -45,7 +46,7 @@
 
 ## Proposed 0.5.0 — Remote tracking
 
-- [ ] [#6](https://github.com/edikabe/pi-roam-github-sync/issues/6) Extend comparisons to all local branches with configured upstreams, beyond the active branch, `main` and `master`.
+- [ ] [#6](https://github.com/edikabe/pi-roam-git-sync/issues/6) Extend comparisons to all local branches with configured upstreams, beyond the active branch, `main` and `master`.
 - [ ] Show multiple remotes and distinguish locally known state from any future explicit network refresh. Leave Git transport credentials to Git.
 
 ## Proposed 0.6.0 — Optional hosting integrations
@@ -58,11 +59,11 @@
 
 ## Unscheduled ideas
 
-- [ ] [#9](https://github.com/edikabe/pi-roam-github-sync/issues/9) Open a clone in Finder or Pi Roam.
-- [ ] [#7](https://github.com/edikabe/pi-roam-github-sync/issues/7) Favorites (remaining scope).
+- [ ] [#9](https://github.com/edikabe/pi-roam-git-sync/issues/9) Open a clone in Finder or Pi Roam.
+- [ ] [#7](https://github.com/edikabe/pi-roam-git-sync/issues/7) Favorites (remaining scope).
 
-- [#4](https://github.com/edikabe/pi-roam-github-sync/issues/4) Organization repositories, [#8](https://github.com/edikabe/pi-roam-github-sync/issues/8) optional background refresh.
-- Outside the read-only scope: [#10](https://github.com/edikabe/pi-roam-github-sync/issues/10) clone, [#11](https://github.com/edikabe/pi-roam-github-sync/issues/11) explicit fetch, [#12](https://github.com/edikabe/pi-roam-github-sync/issues/12) guarded pull and push.
+- [#4](https://github.com/edikabe/pi-roam-git-sync/issues/4) Organization repositories, [#8](https://github.com/edikabe/pi-roam-git-sync/issues/8) optional background refresh.
+- Outside the read-only scope: [#10](https://github.com/edikabe/pi-roam-git-sync/issues/10) clone, [#11](https://github.com/edikabe/pi-roam-git-sync/issues/11) explicit fetch, [#12](https://github.com/edikabe/pi-roam-git-sync/issues/12) guarded pull and push.
 
 ## Non-regression checklist
 

@@ -28,7 +28,7 @@
 	},
 	"author": "Edikabe",
 	"private": true,
-	"repository": "github:edikabe/pi-roam-github-sync",
+	"repository": "github:edikabe/pi-roam-git-sync",
 	"description": "Inspect local Git repositories, branches and worktrees offline in a read-only dashboard. Connect a GitHub account optionally.",
 	"keywords": [
 		"pi-roam-plugin"
